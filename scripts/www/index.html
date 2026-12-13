@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>小区人员管理系统</title>
+<script src="xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;}
+:root{
+  --primary:#2f6fed;--primary-rgb:47,111,237;
+  --bg:#f3f5f9;--card:#fff;
+  --text:#1f2937;--text-2:#6b7280;
+  --border:#e5e7eb;--radius:10px;
+  --shadow:0 1px 3px rgba(16,24,40,.06),0 1px 2px rgba(16,24,40,.04);
+}
+html,body{height:100%;}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;}
+
+/* ============ 布局 ============ */
+.app{display:flex;min-height:100vh;}
+.sidebar{width:224px;flex-shrink:0;background:#1e2433;color:#c7d0e0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;transition:width .18s ease;z-index:60;}
+.sidebar.collapsed{width:64px;}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 14px;color:#fff;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;}
+.brand .ico{font-size:20px;flex-shrink:0;}
+.sidebar.collapsed .brand .label{display:none;}
+.nav{padding:8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;overflow:hidden;transition:background .15s;font-size:14px;user-select:none;}
+.nav-item:hover{background:rgba(255,255,255,.08);}
+.nav-item.active{background:var(--primary);color:#fff;}
+.nav-item .ico{width:20px;text-align:center;flex-shrink:0;}
+.sidebar.collapsed .nav-item .label{display:none;}
+.sidebar.collapsed .nav-item{justify-content:center;padding:11px 0;}
+.sidebar-foot{margin-top:auto;padding:12px 14px;font-size:12px;color:#7b8598;white-space:nowrap;overflow:hidden;}
+.sidebar.collapsed .sidebar-foot{display:none;}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;}
+.topbar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.topbar h1{margin:0;font-size:17px;font-weight:600;}
+.spacer{flex:1;}
+.content{padding:20px;flex:1;}
+.page{display:none;}
+.page.active{display:block;}
+.overlay{display:none;}
+
+/* 档案选择器 */
+.archive-selector{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-2);}
+.archive-selector select{padding:6px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;background:#fff;color:var(--text);cursor:pointer;max-width:180px;}
+.archive-selector select:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(var(--primary-rgb),.12);}
+
+/* ============ 按钮/输入 ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:13px;cursor:pointer;transition:.15s;white-space:nowrap;font-family:inherit;line-height:1.2;}
+.btn:hover{background:#f5f7fb;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;}
+.btn.primary:hover{filter:brightness(1.08);background:var(--primary);}
+.btn.danger{background:#e5484d;border-color:#e5484d;color:#fff;}
+.btn.danger:hover{filter:brightness(1.08);}
+.btn.sm{padding:5px 10px;font-size:12px;}
+.icon-btn{border:none;background:transparent;font-size:18px;cursor:pointer;padding:6px 8px;border-radius:8px;color:inherit;line-height:1;}
+.icon-btn:hover{background:rgba(0,0,0,.06);}
+
+input[type=checkbox]{width:16px;height:16px;cursor:pointer;accent-color:var(--primary);}
+input[type=color]{width:56px;height:36px;border:1px solid var(--border);border-radius:8px;padding:2px;cursor:pointer;background:#fff;}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);}
+.pad{padding:18px;}
+
+/* ============ 汇总条 ============ */
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+.summary .item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;}
+.summary .item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--primary);}
+.summary .num{font-size:24px;font-weight:700;color:var(--primary);line-height:1.1;}
+.summary .lbl{font-size:12px;color:var(--text-2);margin-top:4px;}
+@media(max-width:640px){.summary{grid-template-columns:repeat(2,1fr);gap:10px;}.summary .num{font-size:20px;}}
+
+/* ============ 横幅 ============ */
+.info-banner,.warn-banner{padding:12px 16px;border-radius:var(--radius);margin-bottom:12px;font-size:13.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;line-height:1.5;}
+.info-banner{background:#eff6ff;border-left:4px solid var(--primary);color:#1e3a8a;}
+.warn-banner{background:#fffbeb;border-left:4px solid #f59e0b;color:#92400e;}
+.info-banner .banner-text,.warn-banner .banner-text{flex:1;min-width:200px;}
+
+/* ============ 工具栏 ============ */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin-bottom:12px;}
+.toolbar input[type=text],.toolbar select{padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff;color:var(--text);min-width:0;}
+.toolbar input[type=text]{flex:1 1 200px;}
+.toolbar input[type=text]:focus,.toolbar select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(var(--primary-rgb),.12);}
+
+/* ============ 表格 ============ */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:var(--radius);}
+table{width:100%;border-collapse:collapse;font-size:13px;background:#fff;}
+thead th{background:#f8fafc;text-align:left;padding:10px;font-weight:600;color:var(--text-2);white-space:nowrap;border-bottom:1px solid var(--border);font-size:12.5px;}
+thead th.sortable{cursor:pointer;user-select:none;}
+thead th.sortable:hover{color:var(--primary);}
+.sort-ind{font-size:10px;margin-left:2px;color:var(--primary);}
+tbody td{padding:9px 10px;border-bottom:1px solid var(--border);white-space:nowrap;}
+tbody tr:hover{background:#f9fbff;}
+tbody tr.row-selected{background:rgba(var(--primary-rgb),.06);}
+.col-check{width:38px;text-align:center;}
+.col-ops{width:120px;}
+.total-row td{background:#f8fafc;font-weight:600;}
+.strong{font-weight:700;color:var(--primary);}
+.empty{color:var(--text-2);text-align:center;padding:26px 10px;}
+
+@media(max-width:1200px){.col-lg{display:none;}}
+@media(max-width:780px){.col-md{display:none;}}
+
+/* ============ 分页 ============ */
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;justify-content:flex-end;}
+.pager-info{color:var(--text-2);font-size:12.5px;margin-right:auto;}
+
+/* ============ 表单 ============ */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-grid .full{grid-column:1/-1;}
+.field label{display:block;font-size:12.5px;color:var(--text-2);margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;font-family:inherit;outline:none;background:#fff;color:var(--text);}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(var(--primary-rgb),.12);}
+.field input:disabled{background:#f3f4f6;color:var(--text-2);cursor:not-allowed;}
+.field textarea{resize:vertical;}
+.req{color:#e5484d;}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr;}}
+
+/* ============ 模态框（带完整动画） ============ */
+.modal-mask{
+  position:fixed;inset:0;
+  background:rgba(17,24,39,.5);
+  display:flex;align-items:center;justify-content:center;
+  z-index:200;padding:16px;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .22s ease, visibility .22s ease;
+}
+.modal-mask.show{opacity:1;visibility:visible;pointer-events:auto;}
+.modal{
+  background:#fff;border-radius:12px;width:100%;
+  max-width:660px;max-height:90vh;
+  display:flex;flex-direction:column;
+  box-shadow:0 20px 50px rgba(0,0,0,.25);
+  opacity:0;
+  transform:translateY(28px) scale(.94);
+  transition:transform .28s cubic-bezier(.16,.84,.44,1), opacity .22s ease;
+  will-change:transform,opacity;
+}
+.modal-mask.show .modal{opacity:1;transform:translateY(0) scale(1);}
+.modal.modal-wide{max-width:1150px;}
+.modal-mask.show .modal-head{animation:fadeUp .32s .04s both;}
+.modal-mask.show .modal-body{animation:fadeUp .34s .08s both;}
+.modal-mask.show .modal-foot{animation:fadeUp .34s .12s both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.modal-head h3{margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.modal-body{padding:18px 20px;overflow-y:auto;}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;}
+
+@media (prefers-reduced-motion: reduce){
+  .modal-mask,.modal,.modal-mask.show .modal-head,
+  .modal-mask.show .modal-body,.modal-mask.show .modal-foot{
+    transition:none!important;animation:none!important;
+  }
+}
+
+/* ============ 统计 ============ */
+.stat-card{margin-bottom:16px;overflow:hidden;}
+.stat-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;}
+.stat-head h3{margin:0;font-size:15px;}
+.muted{color:var(--text-2);font-size:12.5px;}
+
+/* ============ 设置 ============ */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start;}
+.settings-grid h3{margin:0 0 14px;font-size:15px;}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.hint{font-size:12.5px;color:var(--text-2);margin-top:12px;line-height:1.7;}
+.mini-list{max-height:320px;overflow-y:auto;margin-top:12px;border:1px solid var(--border);border-radius:8px;}
+.mini-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;}
+.mini-item:last-child{border-bottom:none;}
+.mini-name{font-weight:500;min-width:70px;}
+.mini-meta{color:var(--text-2);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.color-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.color-dot{width:28px;height:28px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--border);}
+.danger-zone{border-color:#fbd5d5;}
+.danger-zone h3{color:#e5484d;}
+
+/* 档案列表 */
+.archive-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);font-size:13px;}
+.archive-item:last-child{border-bottom:none;}
+.archive-item.current{background:rgba(var(--primary-rgb),.06);}
+.archive-name{font-weight:600;min-width:80px;}
+.archive-meta{color:var(--text-2);font-size:12px;flex:1;}
+
+/* 回收站 */
+.trash-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid var(--border);font-size:13px;}
+.trash-item:last-child{border-bottom:none;}
+.trash-name{font-weight:500;min-width:70px;}
+.trash-meta{color:var(--text-2);font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* 导入预览 */
+.preview-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+.preview-table th,.preview-table td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+.preview-table thead th{background:#f8fafc;color:var(--text-2);font-weight:600;position:sticky;top:0;}
+.preview-table tr.row-invalid td{background:#fef2f2;color:#991b1b;}
+.preview-table tr.row-invalid td:first-child::before{content:'⚠ ';}
+.preview-summary{padding:10px 12px;background:#f8fafc;border-radius:8px;margin-bottom:12px;font-size:13px;line-height:1.7;}
+
+/* ============ Toast ============ */
+#toastBox{position:fixed;top:16px;right:16px;z-index:999;display:flex;flex-direction:column;gap:10px;max-width:calc(100vw - 32px);}
+.toast{padding:12px 16px;border-radius:10px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.15);border-left:4px solid var(--primary);font-size:13.5px;display:flex;gap:9px;align-items:flex-start;animation:slideIn .25s ease;line-height:1.5;}
+.toast.warn{border-left-color:#f59e0b;background:#fffbeb;}
+.toast.error{border-left-color:#e5484d;background:#fef2f2;}
+.toast.success{border-left-color:#10b981;background:#f0fdf9;}
+@keyframes slideIn{from{opacity:0;transform:translateX(24px);}to{opacity:1;transform:translateX(0);}}
+
+/* ============ 响应式 ============ */
+@media (max-width:900px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .22s ease;width:236px;height:100vh;}
+  .sidebar.open{transform:translateX(0);}
+  .sidebar.collapsed{width:236px;}
+  .sidebar.collapsed .nav-item .label{display:inline;}
+  .sidebar.collapsed .nav-item{justify-content:flex-start;padding:11px 12px;}
+  .sidebar.collapsed .brand .label{display:inline;}
+  .sidebar.collapsed .sidebar-foot{display:block;}
+  .overlay.show{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;}
+  .content{padding:12px;}
+  .topbar{padding:10px 12px;}
+  .topbar h1{font-size:15px;}
+}
+@media (max-width:480px){
+  .btn{padding:7px 11px;font-size:12.5px;}
+  .topbar .btn.primary span.txt{display:none;}
+  .archive-selector label{display:none;}
+}
+
+/* ============ 打印 ============ */
+@media print{
+  .sidebar,.topbar,.toolbar,.pager,.no-print,#toastBox,.info-banner,.warn-banner{display:none!important;}
+  .app{display:block;}
+  .main{display:block;}
+  .content{padding:0;}
+  body{background:#fff;}
+  .stat-card{break-inside:avoid;box-shadow:none;border:1px solid #ccc;margin-bottom:10px;}
+  .stat-head{border-bottom:1px solid #ccc;}
+  thead th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="overlay" id="overlay" onclick="closeSidebarMobile()"></div>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="ico">🏘️</span><span class="label">小区人员管理</span></div>
+    <nav class="nav">
+      <div class="nav-item active" data-page="home" onclick="switchPage('home')"><span class="ico">🏠</span><span class="label">首页</span></div>
+      <div class="nav-item" data-page="households" onclick="switchPage('households')"><span class="ico">👨‍👩‍👧</span><span class="label">户主</span></div>
+      <div class="nav-item" data-page="stats" onclick="switchPage('stats')"><span class="ico">📊</span><span class="label">统计</span></div>
+      <div class="nav-item" data-page="settings" onclick="switchPage('settings')"><span class="ico">⚙️</span><span class="label">设置</span></div>
+    </nav>
+    <div class="sidebar-foot" id="dbInfo">数据本地存储</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <button class="icon-btn" onclick="toggleSidebar()" title="折叠/展开菜单">☰</button>
+      <h1 id="pageTitle">首页</h1>
+      <div class="spacer"></div>
+      <div class="archive-selector">
+        <label>小区：</label>
+        <select id="archiveSelect" onchange="switchArchive(this.value)"></select>
+      </div>
+      <button class="btn primary" onclick="openCreateHouseholdModal()" title="快捷键 Alt+N">＋ <span class="txt">创建户主</span></button>
+    </div>
+
+    <div class="content">
+
+      <!-- ============ 首页 ============ -->
+      <section id="page-home" class="page active">
+        <div id="backupBanner" class="info-banner" style="display:none;"></div>
+        <div id="structureBanner" class="warn-banner" style="display:none;"></div>
+        <div class="summary" id="summaryBar"></div>
+
+        <div class="card toolbar">
+          <input type="text" id="searchInput" placeholder="搜索：姓名 / 户主 / 房间号 / 民族 / 职业 / 职务 / 备注…（Ctrl+F）">
+          <select id="houseFilter" onchange="UI.houseFilter=this.value;UI.page=1;renderHome();"></select>
+          <select id="nationFilter" onchange="UI.nationFilter=this.value;UI.page=1;renderHome();"></select>
+          <select id="pageSizeSel" onchange="UI.pageSize=Number(this.value);UI.page=1;renderHome();">
+            <option value="10">每页 10 条</option>
+            <option value="20" selected>每页 20 条</option>
+            <option value="50">每页 50 条</option>
+            <option value="100">每页 100 条</option>
+            <option value="500">每页 500 条</option>
+          </select>
+          <div class="spacer"></div>
+          <button class="btn danger sm" onclick="batchDelete()">删除选中</button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table id="mainTable"></table>
+          </div>
+          <div class="pager" id="pager"></div>
+        </div>
+      </section>
+
+      <!-- ============ 户主页面 ============ -->
+      <section id="page-households" class="page">
+        <div class="card">
+          <div class="stat-head">
+            <h3>户主信息</h3>
+            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+              <input type="text" id="householdSearch" placeholder="搜索户主 / 房间号…"
+                oninput="UI.householdKeyword=this.value;renderHouseholds();"
+                style="padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff;color:var(--text);min-width:200px;">
+              <span class="muted" id="householdSummary"></span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table id="householdTable"></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 统计页面 ============ -->
+      <section id="page-stats" class="page">
+        <div class="card toolbar no-print">
+          <button class="btn primary" onclick="exportStatsExcel()">导出 Excel</button>
+          <button class="btn" onclick="exportStatsCSV()">导出 CSV</button>
+          <button class="btn" onclick="window.print()">打印</button>
+          <div class="spacer"></div>
+          <span class="muted" id="statTip"></span>
+        </div>
+        <div id="statsContent"></div>
+      </section>
+
+      <!-- ============ 设置页面 ============ -->
+      <section id="page-settings" class="page">
+        <div class="settings-grid">
+
+          <div class="card pad">
+            <h3>小区档案管理</h3>
+            <p class="hint" style="margin-top:0;">每个档案代表一个小区，数据互相隔离。切换到不同档案可管理不同小区的人员。</p>
+            <div class="btn-row">
+              <button class="btn primary" onclick="openCreateArchive()">＋ 新建小区档案</button>
+            </div>
+            <div id="archiveList" style="margin-top:12px;border:1px solid var(--border);border-radius:8px;overflow:hidden;"></div>
+          </div>
+
+          <div class="card pad">
+            <h3>数据导出</h3>
+            <div class="btn-row">
+              <button class="btn primary" onclick="exportJSON()">导出备份 (JSON)</button>
+              <button class="btn" onclick="exportPeopleCSV()">导出 CSV</button>
+              <button class="btn" onclick="exportPeopleExcel()">导出 Excel</button>
+              <button class="btn" onclick="exportOneSheetPerHousehold()">导出「一户一表」</button>
+            </div>
+            <p class="hint">JSON 备份可用于完整恢复（含全部档案）。CSV/Excel 便于查看编辑。「一户一表」每户单独一张 Sheet。</p>
+          </div>
+
+          <div class="card pad">
+            <h3>数据导入</h3>
+            <div class="btn-row">
+              <label class="btn primary" for="importFile">选择文件导入</label>
+              <input type="file" id="importFile" accept=".csv,.xlsx,.xls,.json" hidden>
+              <button class="btn" onclick="downloadTemplate('csv')">下载 CSV 模板</button>
+              <button class="btn" onclick="downloadTemplate('xlsx')">下载 Excel 模板</button>
+            </div>
+            <p class="hint">支持 CSV / Excel(xlsx、xls) / JSON。导入前会先预览，标出无效行（缺姓名等），再进入冲突处理。</p>
+          </div>
+
+          <div class="card pad">
+            <h3>人员管理</h3>
+            <div class="btn-row">
+              <button class="btn primary" onclick="openCreateHouseholdModal()">＋ 创建户主</button>
+            </div>
+            <div class="mini-list" id="miniList"></div>
+          </div>
+
+          <div class="card pad">
+            <h3>数据回收站</h3>
+            <p class="hint" style="margin-top:0;">删除的人员会暂时保存在这里，可恢复或永久删除。</p>
+            <div id="trashList" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;"></div>
+          </div>
+
+          <div class="card pad">
+            <h3>字段选项</h3>
+            <div class="field" style="margin-bottom:12px;">
+              <label>户主关系选项（每行一个）</label>
+              <textarea id="optRelations" rows="6"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>民族常用选项（每行一个，输入时可自由填写其它）</label>
+              <textarea id="optNations" rows="5"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>职业常用选项（每行一个，可为空）</label>
+              <textarea id="optJobs" rows="3"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:12px;">
+              <label>职务常用选项（每行一个，可为空）</label>
+              <textarea id="optDuties" rows="3"></textarea>
+            </div>
+            <button class="btn primary" onclick="saveOptions()">保存选项</button>
+          </div>
+
+          <div class="card pad">
+            <h3>外观</h3>
+            <div class="field">
+              <label>主题色</label>
+              <input type="color" id="themeColor" onchange="onThemeChange(this.value)">
+            </div>
+            <div class="color-presets" id="colorPresets"></div>
+            <p class="hint">主题色会保存在本机浏览器中。</p>
+          </div>
+
+          <div class="card pad danger-zone">
+            <h3>危险操作</h3>
+            <div class="btn-row">
+              <button class="btn danger" onclick="clearAll()">清空当前档案数据</button>
+            </div>
+            <p class="hint">清空后不可恢复，请先导出 JSON 备份。此操作只影响当前小区档案。</p>
+          </div>
+
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ 人员表单模态框 ============ -->
+<div class="modal-mask" id="personModalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="personModalTitle">编辑人员</h3>
+      <button class="icon-btn" onclick="closePersonModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field"><label>姓名 <span class="req">*</span></label><input id="f_name" placeholder="必填"></div>
+        <div class="field"><label>性别</label><select id="f_gender"><option value="男">男</option><option value="女">女</option></select></div>
+        <div class="field"><label>出生年份</label><input id="f_birthYear" type="number" placeholder="留空自动填当前年份"></div>
+        <div class="field"><label>民族</label><input id="f_nation" list="nationList" placeholder="如：汉族"></div>
+        <div class="field"><label>户主关系</label><select id="f_relation"></select></div>
+        <div class="field"><label>户主</label><input id="f_head" list="headList" placeholder="填写该户户主姓名"></div>
+        <div class="field"><label>职业1</label><input id="f_job1" list="jobList"></div>
+        <div class="field"><label>职业2</label><input id="f_job2" list="jobList"></div>
+        <div class="field"><label>职务1</label><input id="f_duty1" list="dutyList"></div>
+        <div class="field"><label>职务2</label><input id="f_duty2" list="dutyList"></div>
+        <div class="field full"><label>备注</label><textarea id="f_remark" rows="3"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closePersonModal()">取消</button>
+      <button class="btn primary" onclick="submitPerson()">保存 <span class="muted">(Ctrl+Enter)</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 创建户主模态框 ============ -->
+<div class="modal-mask" id="createHouseholdMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>创建新户主</h3>
+      <button class="icon-btn" onclick="closeCreateHousehold()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="hint" style="margin-top:0;">创建一个新的家庭（一户）。家庭成员请在「户主」页点击「查看成员」弹窗中添加。</p>
+      <div class="form-grid">
+        <div class="field"><label>户主姓名 <span class="req">*</span></label><input id="ch_name" placeholder="必填"></div>
+        <div class="field"><label>性别</label><select id="ch_gender"><option value="男">男</option><option value="女">女</option></select></div>
+        <div class="field"><label>出生年份</label><input id="ch_birthYear" type="number" placeholder="留空自动填当前年份"></div>
+        <div class="field"><label>民族</label><input id="ch_nation" list="nationList" placeholder="如：汉族"></div>
+        <div class="field"><label>职业1</label><input id="ch_job1" list="jobList"></div>
+        <div class="field"><label>职业2</label><input id="ch_job2" list="jobList"></div>
+        <div class="field"><label>职务1</label><input id="ch_duty1" list="dutyList"></div>
+        <div class="field"><label>职务2</label><input id="ch_duty2" list="dutyList"></div>
+        <div class="field full"><label>备注</label><textarea id="ch_remark" rows="2"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeCreateHousehold()">取消</button>
+      <button class="btn primary" onclick="submitCreateHousehold()">创建 <span class="muted">(Ctrl+Enter)</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 统计明细模态框 ============ -->
+<div class="modal-mask" id="statDetailMask">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3 id="statDetailTitle">明细</h3>
+      <button class="icon-btn" onclick="closeStatDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="statDetailBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeStatDetail()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 家庭成员模态框 ============ -->
+<div class="modal-mask" id="householdMembersMask">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3 id="householdMembersTitle">家庭成员</h3>
+      <button class="icon-btn" onclick="closeHouseholdMembers()">✕</button>
+    </div>
+    <div class="modal-body" id="householdMembersBody"></div>
+    <div class="modal-foot">
+      <button class="btn primary" onclick="openAddMemberModalFromMembers()">＋ 添加成员</button>
+      <button class="btn" onclick="closeHouseholdMembers()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 导入冲突模态框 ============ -->
+<div class="modal-mask" id="conflictMask">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head"><h3>⚠️ 发现重复数据</h3></div>
+    <div class="modal-body" id="conflictBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="resolveConflict('skip')">跳过重复</button>
+      <button class="btn" onclick="resolveConflict('overwrite')">覆盖现有</button>
+      <button class="btn primary" onclick="resolveConflict('add')">仍然新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 导入预览模态框 ============ -->
+<div class="modal-mask" id="importPreviewMask">
+  <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3>导入预览</h3>
+      <button class="icon-btn" onclick="cancelImportPreview()">✕</button>
+    </div>
+    <div class="modal-body" id="importPreviewBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="cancelImportPreview()">取消</button>
+      <button class="btn primary" onclick="confirmImportPreview()" id="importPreviewConfirmBtn">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 新建档案模态框 ============ -->
+<div class="modal-mask" id="createArchiveMask">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3>新建小区档案</h3>
+      <button class="icon-btn" onclick="closeCreateArchive()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>小区名称 <span class="req">*</span></label>
+        <input id="archive_name" placeholder="如：阳光花园小区">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeCreateArchive()">取消</button>
+      <button class="btn primary" onclick="submitCreateArchive()">创建</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 结构异常模态框 ============ -->
+<div class="modal-mask" id="structureIssuesMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>家庭结构异常</h3>
+      <button class="icon-btn" onclick="closeStructureIssues()">✕</button>
+    </div>
+    <div class="modal-body" id="structureIssuesBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeStructureIssues()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<datalist id="nationList"></datalist>
+<datalist id="headList"></datalist>
+<datalist id="jobList"></datalist>
+<datalist id="dutyList"></datalist>
+
+<div id="toastBox"></div>
+
+<script>
+/* =========================================================
+ *  常量
+ * ========================================================= */
+const DB_NAME = 'community_people_db';
+const DB_VER = 1;
+const STORE_PEOPLE = 'people';
+const LS_FALLBACK_KEY = 'community_people_fallback';
+const SETTINGS_KEY = 'community_settings_v1';
+const ARCHIVES_KEY = 'community_archives_v1';
+const CURRENT_ARCHIVE_KEY = 'community_current_archive_v1';
+const BACKUP_META_PREFIX = 'community_backup_meta_';
+
+const AGE_BUCKETS = [
+  {label:'5岁及以下', min:0, max:5},{label:'6至10岁',min:6,max:10},
+  {label:'11至15岁',min:11,max:15},{label:'16至20岁',min:16,max:20},
+  {label:'21至25岁',min:21,max:25},{label:'26至30岁',min:26,max:30},
+  {label:'31至35岁',min:31,max:35},{label:'36至40岁',min:36,max:40},
+  {label:'41至45岁',min:41,max:45},{label:'46至50岁',min:46,max:50},
+  {label:'51至55岁',min:51,max:55},{label:'56至65岁',min:56,max:65},
+  {label:'66至75岁',min:66,max:75},{label:'76至85岁',min:76,max:85},
+  {label:'86岁以上',min:86,max:Infinity}
+];
+const NATIONS_56 = ['汉族','蒙古族','回族','藏族','维吾尔族','苗族','彝族','壮族','布依族','朝鲜族','满族','侗族','瑶族','白族','土家族','哈尼族','哈萨克族','傣族','黎族','傈僳族','佤族','畲族','高山族','拉祜族','水族','东乡族','纳西族','景颇族','柯尔克孜族','土族','达斡尔族','仫佬族','羌族','布朗族','撒拉族','毛南族','仡佬族','锡伯族','阿昌族','普米族','塔吉克族','怒族','乌孜别克族','俄罗斯族','鄂温克族','德昂族','保安族','裕固族','京族','塔塔尔族','独龙族','鄂伦春族','赫哲族','门巴族','珞巴族','基诺族'];
+const DEFAULT_SETTINGS = {
+  theme:'#2f6fed',
+  relations:['户主','配偶','子女','父母','孙子女','外孙子女','兄弟姐妹','其他'],
+  nations:NATIONS_56.slice(),jobs:[],duties:[]
+};
+const FIELD_MAP = {
+  '序号':'seq','seq':'seq','姓名':'name','name':'name',
+  '性别':'gender','gender':'gender',
+  '出生日期':'birthYear','出生年份':'birthYear','birthYear':'birthYear',
+  '民族':'nation','nation':'nation','户主关系':'relation','relation':'relation',
+  '户主':'head','head':'head','职业1':'job1','job1':'job1','职业2':'job2','job2':'job2',
+  '职务1':'duty1','duty1':'duty1','职务2':'duty2','duty2':'duty2',
+  '备注':'remark','remark':'remark','年龄':'__age'
+};
+
+/* =========================================================
+ *  全局状态
+ * ========================================================= */
+let archives = [];                 // [{id, name, createdAt}]
+let currentArchiveId = '';
+let people = [];                   // 当前档案活跃数据
+let deletedRecords = [];           // 当前档案回收站数据
+let settings = Object.assign({}, DEFAULT_SETTINGS);
+let storeFallback = false;
+let editingPersonId = null;
+let personFormMode = 'edit';       // 'edit' | 'addMember'
+let personFormHouseholdId = '';
+let pendingImport = { rows: [], conflicts: [] };
+let pendingImportPreview = { valid: [], invalid: [], total: 0 };
+let statsCache = [];
+let statDetailState = { open:false, blockTitle:'', rowKey:'' };
+let householdMembersState = { open:false, householdId:'' };
+
+const UI = {
+  pageName: 'home', keyword:'', houseFilter:'', householdKeyword:'',
+  nationFilter:'', sortKey:'seq', sortDir:'asc',
+  page:1, pageSize:20, selected:new Set()
+};
+
+/* =========================================================
+ *  工具函数
+ * ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.prototype.slice.call(document.querySelectorAll(s));
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function curYear(){ return new Date().getFullYear(); }
+function ageOf(p){ const y=Number(p.birthYear); if(!y||y>curYear()||y<1800)return null; return curYear()-y; }
+function dateStr(){ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`; }
+function makeHid(prefix){ return (prefix||'h_') + uid() + '_' + Math.random().toString(36).slice(2,6); }
+function toast(msg, type='info', duration=2800){
+  const box=$('#toastBox'); const el=document.createElement('div');
+  el.className='toast '+type;
+  const icon=type==='success'?'✓':type==='error'?'✕':type==='warn'?'⚠':'ℹ';
+  el.innerHTML=`<span style="flex-shrink:0">${icon}</span><span>${esc(msg)}</span>`;
+  box.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s, transform .3s'; el.style.opacity='0'; el.style.transform='translateX(24px)'; setTimeout(()=>el.remove(),320); }, duration);
+}
+function buildOptions(arr, value){
+  const list=arr.slice();
+  if(value && list.indexOf(value)===-1) list.push(value);
+  return list.map(v=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(v)}</option>`).join('');
+}
+
+/* =========================================================
+ *  IndexedDB 封装
+ * ========================================================= */
+let dbPromise = null;
+function openDB(){
+  if(dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if(!window.indexedDB) return reject(new Error('不支持 IndexedDB'));
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = e => { const db=e.target.result; if(!db.objectStoreNames.contains(STORE_PEOPLE)) db.createObjectStore(STORE_PEOPLE,{keyPath:'id'}); };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error || new Error('数据库打开失败'));
+    req.onblocked = () => reject(new Error('数据库被占用'));
+  });
+  return dbPromise;
+}
+function dbGetAll(){
+  return openDB().then(db => new Promise((res, rej) => {
+    const t=db.transaction(STORE_PEOPLE,'readonly');
+    const r=t.objectStore(STORE_PEOPLE).getAll();
+    r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error);
+  }));
+}
+function dbSaveAll(list){
+  return openDB().then(db => new Promise((res, rej) => {
+    const t=db.transaction(STORE_PEOPLE,'readwrite');
+    const s=t.objectStore(STORE_PEOPLE);
+    s.clear(); list.forEach(p=>s.put(p));
+    t.oncomplete=()=>res(); t.onerror=()=>rej(t.error);
+  }));
+}
+async function loadAllRaw(){
+  if(storeFallback){ try{ return JSON.parse(localStorage.getItem(LS_FALLBACK_KEY)||'[]'); }catch(_){ return []; } }
+  try{ return await dbGetAll(); }
+  catch(e){
+    console.warn('IndexedDB 读取失败，降级 localStorage', e);
+    storeFallback=true;
+    try{ return JSON.parse(localStorage.getItem(LS_FALLBACK_KEY)||'[]'); }catch(_){ return []; }
+  }
+}
+async function saveAllRaw(list){
+  if(storeFallback){ localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(list)); return; }
+  try{ await dbSaveAll(list); }
+  catch(e){
+    console.warn('IndexedDB 写入失败，降级 localStorage', e);
+    storeFallback=true;
+    localStorage.setItem(LS_FALLBACK_KEY, JSON.stringify(list));
+  }
+}
+
+/* 只把当前档案的数据写回（保留其他档案） */
+async function persist(){
+  const all = await loadAllRaw();
+  const others = all.filter(p => p.archiveId !== currentArchiveId);
+  const current = [...people, ...deletedRecords];
+  await saveAllRaw([...others, ...current]);
+  markDirty();
+}
+
+/* =========================================================
+ *  备份元数据（按档案）
+ * ========================================================= */
+function loadBackupMeta(){
+  try{
+    const raw = localStorage.getItem(BACKUP_META_PREFIX + currentArchiveId);
+    if(raw) return JSON.parse(raw);
+  }catch(_){}
+  return { lastBackupAt: 0, changesSince: 0 };
+}
+function saveBackupMeta(meta){
+  try{ localStorage.setItem(BACKUP_META_PREFIX + currentArchiveId, JSON.stringify(meta)); }catch(_){}
+}
+function markDirty(){
+  const meta = loadBackupMeta();
+  meta.changesSince = (meta.changesSince||0) + 1;
+  saveBackupMeta(meta);
+}
+function onBackupDone(){
+  const meta = loadBackupMeta();
+  meta.lastBackupAt = Date.now();
+  meta.changesSince = 0;
+  saveBackupMeta(meta);
+  renderBackupBanner();
+}
+
+/* =========================================================
+ *  档案管理
+ * ========================================================= */
+function loadArchives(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(ARCHIVES_KEY)||'null');
+    if(Array.isArray(saved) && saved.length) archives = saved;
+    else { archives = [{ id:'default', name:'默认小区', createdAt:Date.now() }]; saveArchives(); }
+  }catch(_){
+    archives = [{ id:'default', name:'默认小区', createdAt:Date.now() }]; saveArchives();
+  }
+  const savedCur = localStorage.getItem(CURRENT_ARCHIVE_KEY);
+  if(savedCur && archives.some(a => a.id === savedCur)) currentArchiveId = savedCur;
+  else { currentArchiveId = archives[0].id; saveCurrentArchive(); }
+}
+function saveArchives(){ try{ localStorage.setItem(ARCHIVES_KEY, JSON.stringify(archives)); }catch(_){} }
+function saveCurrentArchive(){ try{ localStorage.setItem(CURRENT_ARCHIVE_KEY, currentArchiveId); }catch(_){} }
+function currentArchiveName(){ const a = archives.find(x=>x.id===currentArchiveId); return a ? a.name : '未知'; }
+
+function renderArchiveSelect(){
+  const sel = $('#archiveSelect');
+  if(!sel) return;
+  sel.innerHTML = archives.map(a =>
+    `<option value="${esc(a.id)}" ${a.id===currentArchiveId?'selected':''}>${esc(a.name)}</option>`
+  ).join('');
+}
+
+async function loadArchiveData(){
+  const all = await loadAllRaw();
+  const filtered = all.filter(p => p.archiveId === currentArchiveId);
+  const active = filtered.filter(p => !p.deletedAt).map(normalizeExisting);
+  const deleted = filtered.filter(p => p.deletedAt).map(normalizeExisting);
+
+  active.sort((a,b) => (Number(a.seq)||0) - (Number(b.seq)||0));
+  migrateHouseholdsIn(active);
+  active.forEach((p,i) => { p.seq = i + 1; });
+
+  people = active;
+  deletedRecords = deleted;
+}
+
+async function switchArchive(id){
+  if(id === currentArchiveId) return;
+  if(!archives.some(a => a.id === id)){ toast('档案不存在','error'); return; }
+  currentArchiveId = id;
+  saveCurrentArchive();
+  await loadArchiveData();
+
+  UI.selected.clear();
+  UI.page = 1;
+  UI.keyword = '';
+  UI.houseFilter = '';
+  UI.nationFilter = '';
+  UI.householdKeyword = '';
+  const si = $('#searchInput'); if(si) si.value = '';
+  const hs = $('#householdSearch'); if(hs) hs.value = '';
+
+  renderDatalists();
+  renderArchiveSelect();
+  switchPage(UI.pageName);
+  toast('已切换到：' + currentArchiveName(), 'success');
+}
+
+function openCreateArchive(){
+  $('#archive_name').value = '';
+  $('#createArchiveMask').classList.add('show');
+  setTimeout(() => $('#archive_name').focus(), 60);
+}
+function closeCreateArchive(){ $('#createArchiveMask').classList.remove('show'); }
+async function submitCreateArchive(){
+  const name = $('#archive_name').value.trim();
+  if(!name){ toast('请输入小区名称','error'); return; }
+  const newArc = { id: uid(), name, createdAt: Date.now() };
+  archives.push(newArc);
+  saveArchives();
+  closeCreateArchive();
+  await switchArchive(newArc.id);
+  toast('已创建新档案：' + name, 'success');
+}
+
+async function renameArchive(id){
+  const a = archives.find(x=>x.id===id);
+  if(!a) return;
+  const name = prompt('修改小区名称：', a.name);
+  if(name === null) return;
+  const n = name.trim();
+  if(!n){ toast('名称不能为空','error'); return; }
+  a.name = n;
+  saveArchives();
+  renderArchiveSelect();
+  renderSettings();
+  toast('已重命名', 'success');
+}
+
+async function deleteArchive(id){
+  if(archives.length <= 1){ toast('至少保留一个档案','warn'); return; }
+  const a = archives.find(x=>x.id===id);
+  if(!a) return;
+  if(!confirm(`确定删除档案「${a.name}」？\n该小区所有人员数据将被永久删除！`)) return;
+  if(!confirm('再次确认：删除后不可恢复。是否继续？')) return;
+
+  const all = await loadAllRaw();
+  const remaining = all.filter(p => p.archiveId !== id);
+  await saveAllRaw(remaining);
+
+  archives = archives.filter(x=>x.id!==id);
+  saveArchives();
+
+  if(currentArchiveId === id){
+    currentArchiveId = archives[0].id;
+    saveCurrentArchive();
+    await loadArchiveData();
+  }
+
+  renderArchiveSelect();
+  renderDatalists();
+  refresh();
+  toast('已删除档案','success');
+}
+
+/* =========================================================
+ *  设置
+ * ========================================================= */
+function loadSettings(){
+  try{
+    const s = JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
+    if(s && typeof s==='object'){
+      settings = Object.assign({}, DEFAULT_SETTINGS, s);
+      if(!Array.isArray(settings.relations) || !settings.relations.length) settings.relations = DEFAULT_SETTINGS.relations.slice();
+      if(!Array.isArray(settings.nations)) settings.nations = DEFAULT_SETTINGS.nations.slice();
+      if(!Array.isArray(settings.jobs)) settings.jobs = [];
+      if(!Array.isArray(settings.duties)) settings.duties = [];
+      if(!settings.theme) settings.theme = DEFAULT_SETTINGS.theme;
+    }
+  }catch(_){ settings = Object.assign({}, DEFAULT_SETTINGS); }
+}
+function saveSettings(){ try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }catch(_){} }
+function hexToRgb(hex){
+  const m=/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex||'');
+  return m ? {r:parseInt(m[1],16),g:parseInt(m[2],16),b:parseInt(m[3],16)} : null;
+}
+function applyTheme(){
+  document.documentElement.style.setProperty('--primary', settings.theme);
+  const rgb=hexToRgb(settings.theme);
+  if(rgb) document.documentElement.style.setProperty('--primary-rgb', `${rgb.r},${rgb.g},${rgb.b}`);
+}
+function onThemeChange(hex){ settings.theme=hex; saveSettings(); applyTheme(); toast('主题色已更新','success'); }
+
+/* =========================================================
+ *  数据规范化
+ * ========================================================= */
+function normalizeExisting(p){
+  return {
+    id: p.id || uid(),
+    seq: Number(p.seq) || 0,
+    householdId: p.householdId || '',
+    archiveId: p.archiveId || '',
+    deletedAt: p.deletedAt || null,
+    name: p.name || '',
+    gender: p.gender === '女' ? '女' : '男',
+    birthYear: p.birthYear ? Number(p.birthYear) : '',
+    nation: p.nation || '',
+    relation: p.relation || '',
+    head: p.head || '',
+    job1: p.job1 || '', job2: p.job2 || '',
+    duty1: p.duty1 || '', duty2: p.duty2 || '',
+    remark: p.remark || ''
+  };
+}
+function normalizeImportRow(obj){
+  const rec = { id:uid(), seq:0, householdId:'', name:'', gender:'', birthYear:'',
+    nation:'', relation:'', head:'', job1:'', job2:'', duty1:'', duty2:'', remark:'' };
+  Object.keys(obj||{}).forEach(k => {
+    const field = FIELD_MAP[String(k).trim()];
+    if(!field || field==='__age') return;
+    const v = obj[k];
+    if(field==='seq'){ rec.seq = Number(v)||0; return; }
+    if(field==='birthYear'){ const m = String(v==null?'':v).match(/(\d{4})/); rec.birthYear = m?Number(m[1]):''; return; }
+    rec[field] = String(v==null?'':v).trim();
+  });
+  if(!rec.name) return null;
+  if(rec.gender !== '男' && rec.gender !== '女') rec.gender = '男';
+  if(!rec.birthYear) rec.birthYear = curYear();
+  return rec;
+}
+function renumber(){ people.forEach((p,i) => { p.seq = i + 1; }); }
+function migrateHouseholdsIn(list){
+  const nameToHid = new Map();
+  let noHeadHid = null;
+  list.forEach(p => {
+    if(p.householdId) return;
+    const key = (p.head || '').trim();
+    if(!key){
+      if(!noHeadHid) noHeadHid = makeHid('h_nohd_');
+      p.householdId = noHeadHid;
+    }else{
+      if(!nameToHid.has(key)) nameToHid.set(key, makeHid('h_'));
+      p.householdId = nameToHid.get(key);
+    }
+  });
+}
+
+/* =========================================================
+ *  房间号 & 家庭
+ * ========================================================= */
+function computeRoomNumbers(){
+  const sorted = people.slice().sort((a,b) => (Number(a.seq)||0) - (Number(b.seq)||0));
+  const map = new Map(); let n = 0;
+  sorted.forEach(p => {
+    const hid = p.householdId; if(!hid) return;
+    if(!map.has(hid)){ n++; map.set(hid, String(n).padStart(3,'0')); }
+  });
+  return map;
+}
+function buildHouseholdList(){
+  const roomMap = computeRoomNumbers();
+  const map = new Map();
+  people.forEach(p => {
+    const hid = p.householdId; if(!hid) return;
+    if(!map.has(hid)) map.set(hid, { hid, roomNo: roomMap.get(hid)||'', members: [] });
+    map.get(hid).members.push(p);
+  });
+  const list = [];
+  map.forEach(o => {
+    const owner = o.members.find(m => m.relation === '户主');
+    o.headName = owner ? owner.name : ((o.members[0] && o.members[0].head) || '未指定户主');
+    list.push(o);
+  });
+  list.sort((a,b) => a.roomNo.localeCompare(b.roomNo));
+  return list;
+}
+
+/* 家庭结构异常检查 */
+function checkStructureIssues(){
+  const issues = [];
+  buildHouseholdList().forEach(h => {
+    const owners = h.members.filter(m => m.relation === '户主');
+    if(owners.length === 0) issues.push({ roomNo: h.roomNo, headName: h.headName, type:'no-owner', members: h.members });
+    else if(owners.length > 1) issues.push({ roomNo: h.roomNo, headName: h.headName, type:'multi-owner', members: h.members, owners });
+  });
+  return issues;
+}
+
+/* 户主关系联动 */
+function applyPersonChange(oldPerson, newData){
+  const oldRelation = oldPerson.relation;
+  const oldHid = oldPerson.householdId;
+  const oldHeadName = (oldPerson.head || '').trim();
+
+  if(oldRelation === '户主' && newData.relation !== '户主'){
+    return { ok:false, msg:'该成员是当前户主，不能直接改为其他关系。请先把该户其他成员设为户主，再修改此成员。' };
+  }
+
+  Object.assign(oldPerson, newData);
+
+  if(oldPerson.relation === '户主'){
+    people.forEach(p => {
+      if(p.id === oldPerson.id) return;
+      if(p.householdId === oldHid){
+        if(oldRelation !== '户主' && p.relation === '户主') p.relation = '配偶';
+        p.head = oldPerson.name;
+      }
+    });
+    oldPerson.head = oldPerson.name;
+    oldPerson.householdId = oldHid;
+  }else{
+    const newHead = (oldPerson.head || '').trim();
+    if(newHead !== oldHeadName){
+      if(!newHead){ oldPerson.householdId = makeHid('h_nohd_'); oldPerson.head = ''; }
+      else{
+        const candidates = people.filter(p =>
+          p.id !== oldPerson.id &&
+          (p.head || '').trim() === newHead &&
+          p.relation === '户主'
+        );
+        if(candidates.length){
+          const roomMap = computeRoomNumbers();
+          candidates.sort((a,b) => (roomMap.get(a.householdId)||'').localeCompare(roomMap.get(b.householdId)||''));
+          oldPerson.householdId = candidates[0].householdId;
+        }else{
+          oldPerson.householdId = makeHid('h_');
+        }
+        oldPerson.head = newHead;
+      }
+    }
+  }
+  return { ok:true };
+}
+
+/* =========================================================
+ *  初始化
+ * ========================================================= */
+async function init(){
+  loadSettings();
+  applyTheme();
+  loadArchives();
+
+  // 老数据迁移
+  const all = await loadAllRaw();
+  const needsMigration = all.some(p => !p.archiveId);
+  if(needsMigration){
+    all.forEach(p => { if(!p.archiveId) p.archiveId = 'default'; });
+    if(!archives.some(a => a.id === 'default')){
+      archives.unshift({ id:'default', name:'默认小区', createdAt:Date.now() });
+      saveArchives();
+    }
+    await saveAllRaw(all);
+  }
+
+  await loadArchiveData();
+
+  $('#dbInfo').textContent = storeFallback ? '数据存储：localStorage' : '数据存储：IndexedDB';
+  bindEvents();
+  renderColorPresets();
+  renderArchiveSelect();
+  switchPage('home');
+}
+
+function bindEvents(){
+  let timer = null;
+  $('#searchInput').addEventListener('input', e => {
+    clearTimeout(timer);
+    const val = e.target.value;
+    timer = setTimeout(() => { UI.keyword = val; UI.page = 1; renderHome(); }, 200);
+  });
+
+  $('#importFile').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    try{ await handleImportFile(file); }
+    catch(err){ console.error(err); toast('导入失败：' + (err.message||err), 'error', 5000); }
+    e.target.value = '';
+  });
+
+  window.addEventListener('resize', () => {
+    if(window.innerWidth > 900){
+      $('#sidebar').classList.remove('open');
+      $('#overlay').classList.remove('show');
+    }
+  });
+
+  document.addEventListener('keydown', handleGlobalKeydown);
+}
+
+/* 全局快捷键 */
+function handleGlobalKeydown(e){
+  // Esc：关闭最顶层弹窗
+  if(e.key === 'Escape'){
+    const closed = closeTopMask();
+    if(closed){ e.preventDefault(); return; }
+  }
+  // Ctrl+Enter：保存表单
+  if(e.ctrlKey && e.key === 'Enter'){
+    if($('#personModalMask').classList.contains('show')){ submitPerson(); e.preventDefault(); return; }
+    if($('#createHouseholdMask').classList.contains('show')){ submitCreateHousehold(); e.preventDefault(); return; }
+  }
+  // Ctrl+F：聚焦首页搜索
+  if(e.ctrlKey && e.key === 'f'){
+    if(UI.pageName === 'home'){
+      $('#searchInput').focus(); e.preventDefault();
+    }else if(UI.pageName === 'households'){
+      $('#householdSearch').focus(); e.preventDefault();
+    }
+  }
+  // Alt+N：创建户主
+  if(e.altKey && e.key === 'n'){
+    openCreateHouseholdModal(); e.preventDefault();
+  }
+}
+
+const MASK_CLOSE_MAP = [
+  ['personModalMask', closePersonModal],
+  ['createHouseholdMask', closeCreateHousehold],
+  ['statDetailMask', closeStatDetail],
+  ['householdMembersMask', closeHouseholdMembers],
+  ['conflictMask', closeConflictModal],
+  ['importPreviewMask', cancelImportPreview],
+  ['createArchiveMask', closeCreateArchive],
+  ['structureIssuesMask', closeStructureIssues]
+];
+function closeTopMask(){
+  for(const [id, fn] of MASK_CLOSE_MAP){
+    const el = document.getElementById(id);
+    if(el && el.classList.contains('show')){ fn(); return true; }
+  }
+  return false;
+}
+
+/* =========================================================
+ *  页面切换 & 刷新
+ * ========================================================= */
+const PAGE_TITLES = { home:'首页', households:'户主', stats:'统计', settings:'设置' };
+function switchPage(name){
+  UI.pageName = name;
+  $$('.page').forEach(el => el.classList.toggle('active', el.id === 'page-' + name));
+  $$('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.page === name));
+  $('#pageTitle').textContent = PAGE_TITLES[name] || '首页';
+  if(name === 'home') renderHome();
+  if(name === 'households'){ const inp = $('#householdSearch'); if(inp) inp.value = UI.householdKeyword || ''; renderHouseholds(); }
+  if(name === 'stats') renderStats();
+  if(name === 'settings') renderSettings();
+  closeSidebarMobile();
+}
+function toggleSidebar(){
+  if(window.innerWidth <= 900){
+    $('#sidebar').classList.toggle('open');
+    $('#overlay').classList.toggle('show');
+  }else $('#sidebar').classList.toggle('collapsed');
+}
+function closeSidebarMobile(){
+  if(window.innerWidth <= 900){
+    $('#sidebar').classList.remove('open');
+    $('#overlay').classList.remove('show');
+  }
+}
+function refresh(){
+  renderDatalists();
+  if(UI.pageName === 'home') renderHome();
+  else if(UI.pageName === 'households') renderHouseholds();
+  else if(UI.pageName === 'stats') renderStats();
+  else if(UI.pageName === 'settings') renderSettings();
+}
+function renderDatalists(){
+  const uniq = arr => Array.from(new Set(arr.filter(Boolean)));
+  const heads = uniq(people.map(p => p.head)).sort((a,b) => a.localeCompare(b,'zh'));
+  const jobs = uniq(settings.jobs.concat(people.map(p=>p.job1), people.map(p=>p.job2)));
+  const duties = uniq(settings.duties.concat(people.map(p=>p.duty1), people.map(p=>p.duty2)));
+  $('#nationList').innerHTML = settings.nations.map(n => `<option value="${esc(n)}">`).join('');
+  $('#headList').innerHTML = heads.map(n => `<option value="${esc(n)}">`).join('');
+  $('#jobList').innerHTML = jobs.map(n => `<option value="${esc(n)}">`).join('');
+  $('#dutyList').innerHTML = duties.map(n => `<option value="${esc(n)}">`).join('');
+}
+
+/* =========================================================
+ *  备份提醒 & 结构提醒
+ * ========================================================= */
+function renderBackupBanner(){
+  const banner = $('#backupBanner'); if(!banner) return;
+  const meta = loadBackupMeta();
+  const now = Date.now();
+  const days = meta.lastBackupAt ? Math.floor((now - meta.lastBackupAt)/86400000) : Infinity;
+  const need = (!meta.lastBackupAt && people.length > 0) || meta.changesSince >= 50 || (meta.lastBackupAt && days >= 7);
+  if(!need){ banner.style.display = 'none'; return; }
+  banner.style.display = 'flex';
+  let msg;
+  if(!meta.lastBackupAt) msg = '当前小区尚未备份过数据，建议立即导出备份以防丢失。';
+  else msg = `距上次备份已 ${days} 天，期间有 ${meta.changesSince} 项变动，建议立即备份。`;
+  banner.innerHTML = `<span class="banner-text">💾 ${esc(msg)}</span>
+    <button class="btn sm primary" onclick="exportJSON()">立即备份</button>
+    <button class="btn sm" onclick="dismissBackupBanner()">忽略</button>`;
+}
+function dismissBackupBanner(){ const b=$('#backupBanner'); if(b) b.style.display='none'; }
+
+function renderStructureBanner(){
+  const banner = $('#structureBanner'); if(!banner) return;
+  const issues = checkStructureIssues();
+  if(!issues.length){ banner.style.display='none'; return; }
+  banner.style.display = 'flex';
+  banner.innerHTML = `<span class="banner-text">⚠ 发现 ${issues.length} 个家庭结构异常（户主数量不唯一），建议检查修复。</span>
+    <button class="btn sm primary" onclick="showStructureIssues()">查看</button>`;
+}
+function showStructureIssues(){
+  const issues = checkStructureIssues();
+  const body = $('#structureIssuesBody');
+  if(!issues.length) body.innerHTML = '<div class="empty">暂无结构异常</div>';
+  else body.innerHTML = issues.map(it => `
+    <div class="mini-item">
+      <span class="mini-name">房间 ${esc(it.roomNo)}</span>
+      <span class="mini-meta">${esc(it.headName)} · ${it.type==='no-owner'?'缺少户主':'多个户主'}（${it.members.length} 人）</span>
+      <button class="btn sm" onclick="gotoHousehold('${esc(it.roomNo).replace(/'/g,'&#39;')}')">去修复</button>
+    </div>`).join('');
+  $('#structureIssuesMask').classList.add('show');
+}
+function closeStructureIssues(){ $('#structureIssuesMask').classList.remove('show'); }
+function gotoHousehold(roomNo){
+  closeStructureIssues();
+  switchPage('households');
+  UI.householdKeyword = roomNo;
+  const inp = $('#householdSearch');
+  if(inp) inp.value = roomNo;
+  renderHouseholds();
+}
+
+/* =========================================================
+ *  首页渲染
+ * ========================================================= */
+const HOME_COLS = [
+  {key:'seq',label:'序号'},{key:'room',label:'房间号'},
+  {key:'name',label:'姓名'},{key:'gender',label:'性别'},
+  {key:'birthYear',label:'出生年份',cls:'col-md'},
+  {key:'age',label:'年龄'},
+  {key:'nation',label:'民族',cls:'col-lg'},
+  {key:'relation',label:'户主关系',cls:'col-lg'},
+  {key:'head',label:'户主'},
+  {key:'job1',label:'职业1',cls:'col-lg'},{key:'job2',label:'职业2',cls:'col-lg'},
+  {key:'duty1',label:'职务1',cls:'col-lg'},{key:'duty2',label:'职务2',cls:'col-lg'},
+  {key:'remark',label:'备注',cls:'col-lg'}
+];
+const HOME_COLSPAN = HOME_COLS.length + 2;
+
+function getFilteredList(){
+  let list = people.slice();
+  if(UI.houseFilter) list = list.filter(p => p.householdId === UI.houseFilter);
+  if(UI.nationFilter) list = list.filter(p => (p.nation||'') === UI.nationFilter);
+  const kw = UI.keyword.trim().toLowerCase();
+  if(kw){
+    const roomMap = computeRoomNumbers();
+    list = list.filter(p => {
+      const room = roomMap.get(p.householdId) || '';
+      const arr = [p.name, p.head, room, p.nation, p.relation, p.job1, p.job2, p.duty1, p.duty2, p.remark, p.gender, String(p.birthYear||''), String(p.seq)];
+      return arr.some(v => String(v||'').toLowerCase().indexOf(kw) !== -1);
+    });
+  }
+  const key = UI.sortKey, dir = UI.sortDir==='asc'?1:-1;
+  if(key === 'room'){
+    const roomMap = computeRoomNumbers();
+    list.sort((a,b) => (roomMap.get(a.householdId)||'').localeCompare(roomMap.get(b.householdId)||'') * dir);
+    return list;
+  }
+  list.sort((a,b) => {
+    let va, vb;
+    if(key==='age'){ va=ageOf(a); vb=ageOf(b); } else { va=a[key]; vb=b[key]; }
+    if(key==='seq' || key==='birthYear' || key==='age'){
+      va=Number(va); vb=Number(vb);
+      return ((isNaN(va)?-1:va) - (isNaN(vb)?-1:vb)) * dir;
+    }
+    return String(va||'').localeCompare(String(vb||''),'zh') * dir;
+  });
+  return list;
+}
+
+function renderHome(){
+  renderBackupBanner();
+  renderStructureBanner();
+  let male=0, female=0; const hids=new Set();
+  people.forEach(p => { if(p.gender==='男') male++; else if(p.gender==='女') female++; if(p.householdId) hids.add(p.householdId); });
+  $('#summaryBar').innerHTML = `
+    <div class="item"><div class="num">${hids.size}</div><div class="lbl">总户数</div></div>
+    <div class="item"><div class="num">${people.length}</div><div class="lbl">总人数</div></div>
+    <div class="item"><div class="num">${male}</div><div class="lbl">男性</div></div>
+    <div class="item"><div class="num">${female}</div><div class="lbl">女性</div></div>`;
+
+  const households = buildHouseholdList();
+  const hf = $('#houseFilter');
+  hf.innerHTML = '<option value="">全部家庭</option>' +
+    households.map(h => `<option value="${esc(h.hid)}">${esc(h.roomNo)} ${esc(h.headName)}</option>`).join('');
+  if(!households.some(h => h.hid === UI.houseFilter)) UI.houseFilter = '';
+  hf.value = UI.houseFilter;
+
+  const nations = Array.from(new Set(people.map(p => p.nation).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'zh'));
+  const nf = $('#nationFilter');
+  nf.innerHTML = '<option value="">全部民族</option>' + nations.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if(nations.indexOf(UI.nationFilter) === -1) UI.nationFilter = '';
+  nf.value = UI.nationFilter;
+
+  $('#pageSizeSel').value = String(UI.pageSize);
+
+  const list = getFilteredList();
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / UI.pageSize));
+  if(UI.page > totalPages) UI.page = totalPages;
+  if(UI.page < 1) UI.page = 1;
+  const start = (UI.page - 1) * UI.pageSize;
+  const pageList = list.slice(start, start + UI.pageSize);
+
+  let thead = '<tr><th class="col-check"><input type="checkbox" id="checkAll" onchange="toggleSelectAll(this.checked)"></th>';
+  HOME_COLS.forEach(c => {
+    const ind = UI.sortKey === c.key ? (UI.sortDir==='asc'?'▲':'▼') : '';
+    thead += `<th class="sortable ${c.cls||''}" onclick="setSort('${c.key}')">${c.label}<span class="sort-ind">${ind}</span></th>`;
+  });
+  thead += '<th class="col-ops">操作</th></tr>';
+
+  let tbody = '';
+  if(!pageList.length){
+    tbody = `<tr><td colspan="${HOME_COLSPAN}" class="empty">暂无数据，点击右上角「＋ 创建户主」开始录入</td></tr>`;
+  }else{
+    const roomMap = computeRoomNumbers();
+    pageList.forEach(p => {
+      const age = ageOf(p);
+      const sel = UI.selected.has(p.id);
+      const roomNo = roomMap.get(p.householdId) || '';
+      tbody += `<tr class="${sel?'row-selected':''}">
+        <td class="col-check"><input type="checkbox" ${sel?'checked':''} onchange="toggleSelect('${p.id}',this.checked)"></td>
+        <td>${p.seq}</td>
+        <td class="strong">${roomNo}</td>
+        <td>${esc(p.name)}</td>
+        <td>${esc(p.gender)}</td>
+        <td class="col-md">${p.birthYear||''}</td>
+        <td>${age===null?'—':age}</td>
+        <td class="col-lg">${esc(p.nation)}</td>
+        <td class="col-lg">${esc(p.relation)}</td>
+        <td>${esc(p.head)}</td>
+        <td class="col-lg">${esc(p.job1)}</td>
+        <td class="col-lg">${esc(p.job2)}</td>
+        <td class="col-lg">${esc(p.duty1)}</td>
+        <td class="col-lg">${esc(p.duty2)}</td>
+        <td class="col-lg">${esc(p.remark)}</td>
+        <td class="col-ops">
+          <button class="btn sm" onclick="openPersonModal('${p.id}')">编辑</button>
+          <button class="btn sm danger" onclick="deletePerson('${p.id}')">删除</button>
+        </td>
+      </tr>`;
+    });
+  }
+
+  $('#mainTable').innerHTML = `<thead>${thead}</thead><tbody>${tbody}</tbody>`;
+  $('#pager').innerHTML = pagerHtml(total, totalPages);
+  const ca = $('#checkAll');
+  if(ca) ca.checked = pageList.length > 0 && pageList.every(p => UI.selected.has(p.id));
+}
+
+function pagerHtml(total, totalPages){
+  const p = UI.page;
+  return `<span class="pager-info">共 ${total} 条记录 / ${totalPages} 页</span>
+    <button class="btn sm" ${p<=1?'disabled':''} onclick="gotoPage(1)">首页</button>
+    <button class="btn sm" ${p<=1?'disabled':''} onclick="gotoPage(${p-1})">上一页</button>
+    <span style="font-size:12.5px;">第 ${p} / ${totalPages} 页</span>
+    <button class="btn sm" ${p>=totalPages?'disabled':''} onclick="gotoPage(${p+1})">下一页</button>
+    <button class="btn sm" ${p>=totalPages?'disabled':''} onclick="gotoPage(${totalPages})">末页</button>`;
+}
+function gotoPage(n){ UI.page=n; renderHome(); }
+function setSort(key){
+  if(UI.sortKey===key) UI.sortDir = UI.sortDir==='asc'?'desc':'asc';
+  else { UI.sortKey=key; UI.sortDir='asc'; }
+  UI.page=1; renderHome();
+}
+function toggleSelect(id, checked){ if(checked) UI.selected.add(id); else UI.selected.delete(id); renderHome(); }
+function toggleSelectAll(checked){
+  const list = getFilteredList();
+  const start = (UI.page-1)*UI.pageSize;
+  list.slice(start, start+UI.pageSize).forEach(p => { if(checked) UI.selected.add(p.id); else UI.selected.delete(p.id); });
+  renderHome();
+}
+
+/* =========================================================
+ *  人员表单
+ * ========================================================= */
+function openPersonModal(id){
+  const p = id ? people.find(x=>x.id===id) : null;
+  if(!p){ toast('未找到该人员','error'); return; }
+  personFormMode = 'edit'; personFormHouseholdId = ''; editingPersonId = id;
+  $('#personModalTitle').textContent = '编辑人员';
+  $('#f_name').value = p.name;
+  $('#f_gender').value = p.gender;
+  $('#f_birthYear').value = p.birthYear || '';
+  $('#f_nation').value = p.nation || '';
+  $('#f_relation').innerHTML = buildOptions(settings.relations, p.relation);
+  $('#f_head').value = p.head || '';
+  $('#f_head').disabled = (p.relation === '户主');
+  $('#f_job1').value = p.job1 || ''; $('#f_job2').value = p.job2 || '';
+  $('#f_duty1').value = p.duty1 || ''; $('#f_duty2').value = p.duty2 || '';
+  $('#f_remark').value = p.remark || '';
+  $('#personModalMask').classList.add('show');
+  setTimeout(() => $('#f_name').focus(), 60);
+}
+function openAddMemberModal(householdId){
+  const members = people.filter(p => p.householdId === householdId);
+  if(!members.length){ toast('该家庭不存在','error'); return; }
+  const owner = members.find(m => m.relation === '户主');
+  const ownerName = owner ? owner.name : ((members[0] && members[0].head) || '');
+  personFormMode = 'addMember'; personFormHouseholdId = householdId; editingPersonId = null;
+  $('#personModalTitle').textContent = '添加家庭成员';
+  $('#f_name').value = ''; $('#f_gender').value = '男';
+  $('#f_birthYear').value = ''; $('#f_nation').value = '';
+  const rels = settings.relations.filter(r => r !== '户主');
+  const defRel = rels[0] || '配偶';
+  $('#f_relation').innerHTML = buildOptions(rels.length?rels:['配偶'], defRel);
+  $('#f_head').value = ownerName; $('#f_head').disabled = true;
+  $('#f_job1').value = ''; $('#f_job2').value = '';
+  $('#f_duty1').value = ''; $('#f_duty2').value = ''; $('#f_remark').value = '';
+  $('#personModalMask').classList.add('show');
+  setTimeout(() => $('#f_name').focus(), 60);
+}
+function closePersonModal(){
+  $('#personModalMask').classList.remove('show');
+  editingPersonId = null; personFormMode='edit'; personFormHouseholdId='';
+  $('#f_head').disabled = false;
+  if(statDetailState.open) $('#statDetailMask').classList.add('show');
+  if(householdMembersState.open){
+    renderHouseholdMembers();
+    if(householdMembersState.open) $('#householdMembersMask').classList.add('show');
+  }
+}
+
+/* 同户重复人名校验 */
+function hasDuplicateNameInHousehold(householdId, name, excludeId){
+  return people.some(p => p.householdId === householdId && p.name === name && p.id !== excludeId);
+}
+
+async function submitPerson(){
+  const name = $('#f_name').value.trim();
+  if(!name){ toast('请填写姓名','error'); $('#f_name').focus(); return; }
+  const birthRaw = $('#f_birthYear').value.trim();
+  const birthYear = birthRaw ? Number(birthRaw) : curYear();
+  const base = {
+    name, gender: $('#f_gender').value, birthYear,
+    nation: $('#f_nation').value.trim(),
+    relation: $('#f_relation').value, head: $('#f_head').value.trim(),
+    job1: $('#f_job1').value.trim(), job2: $('#f_job2').value.trim(),
+    duty1: $('#f_duty1').value.trim(), duty2: $('#f_duty2').value.trim(),
+    remark: $('#f_remark').value.trim()
+  };
+
+  if(personFormMode === 'addMember'){
+    const hid = personFormHouseholdId;
+    if(hasDuplicateNameInHousehold(hid, name)){
+      if(!confirm(`该家庭中已存在姓名为「${name}」的成员，是否仍要添加？`)) return;
+    }
+    if(base.relation === '户主'){
+      const rels = settings.relations.filter(r => r !== '户主');
+      base.relation = rels[0] || '其他';
+    }
+    const members = people.filter(p => p.householdId === hid);
+    const owner = members.find(m => m.relation === '户主');
+    base.householdId = hid;
+    base.head = owner ? owner.name : ((members[0] && members[0].head) || '');
+    base.id = uid(); base.seq = 0;
+    base.archiveId = currentArchiveId;
+    people.push(base); renumber();
+    await persist(); closePersonModal(); refresh();
+    toast('已添加家庭成员','success');
+    return;
+  }
+
+  const p = people.find(x=>x.id===editingPersonId);
+  if(!p){ closePersonModal(); return; }
+  // 同户同名（改名场景）检测
+  if(base.name !== p.name && hasDuplicateNameInHousehold(p.householdId, base.name, p.id)){
+    if(!confirm(`同一家庭已存在「${base.name}」，是否继续改名？`)) return;
+  }
+  const res = applyPersonChange(p, base);
+  if(!res.ok){ toast(res.msg, 'error', 5000); return; }
+  await persist(); closePersonModal(); refresh();
+  toast('已保存修改','success');
+}
+
+/* =========================================================
+ *  户主页面
+ * ========================================================= */
+function renderHouseholds(){
+  const all = buildHouseholdList();
+  const kw = (UI.householdKeyword||'').trim().toLowerCase();
+  const filtered = kw
+    ? all.filter(r => r.headName.toLowerCase().indexOf(kw) !== -1 || String(r.roomNo).indexOf(kw) !== -1)
+    : all;
+
+  const totalPeople = filtered.reduce((s,r) => s + r.members.length, 0);
+  $('#householdSummary').textContent = `共 ${filtered.length} 户 / ${totalPeople} 人`;
+
+  let html = `<thead><tr><th>房间号</th><th>户主姓名</th><th>男</th><th>女</th><th>总人数</th><th style="width:120px">操作</th></tr></thead><tbody>`;
+  if(!filtered.length){
+    html += `<tr><td colspan="6" class="empty">${all.length?'没有匹配的户主':'暂无数据'}</td></tr>`;
+  }else{
+    filtered.forEach(r => {
+      const male = r.members.filter(m => m.gender==='男').length;
+      const female = r.members.filter(m => m.gender==='女').length;
+      const owner = r.members.find(m => m.relation==='户主');
+      const label = owner ? esc(r.headName) : `${esc(r.headName)} <span class="muted">(未指定户主)</span>`;
+      const hidArg = JSON.stringify(String(r.hid)).replace(/"/g,'&quot;');
+      html += `<tr>
+        <td class="strong">${esc(r.roomNo)}</td>
+        <td>${label}</td>
+        <td>${male}</td><td>${female}</td>
+        <td class="strong">${r.members.length}</td>
+        <td><button class="btn sm" onclick="viewHouseholdMembers(${hidArg})">查看成员</button></td>
+      </tr>`;
+    });
+  }
+  html += '</tbody>';
+  $('#householdTable').innerHTML = html;
+}
+
+function viewHouseholdMembers(householdId){
+  householdMembersState = { open:true, householdId };
+  renderHouseholdMembers();
+  if(householdMembersState.open) $('#householdMembersMask').classList.add('show');
+}
+function closeHouseholdMembers(){
+  householdMembersState = { open:false, householdId:'' };
+  $('#householdMembersMask').classList.remove('show');
+}
+function renderHouseholdMembers(){
+  const hid = householdMembersState.householdId;
+  const members = people.filter(p => p.householdId === hid);
+  if(!members.length){ closeHouseholdMembers(); return; }
+  const roomMap = computeRoomNumbers();
+  const roomNo = roomMap.get(hid) || '';
+  const owner = members.find(m => m.relation==='户主');
+  const ownerName = owner ? owner.name : ((members[0] && members[0].head) || '未指定户主');
+  $('#householdMembersTitle').textContent = `房间 ${roomNo} · ${ownerName}（${members.length} 人）`;
+  members.sort((a,b) => (Number(a.seq)||0) - (Number(b.seq)||0));
+  let html = `<div class="table-wrap"><table>
+    <thead><tr><th>序号</th><th>姓名</th><th>性别</th><th>出生年份</th><th>年龄</th>
+    <th>民族</th><th>户主关系</th><th>户主</th>
+    <th>职业1</th><th>职业2</th><th>职务1</th><th>职务2</th><th>备注</th>
+    <th style="width:120px">操作</th></tr></thead><tbody>`;
+  members.forEach((p, idx) => {
+    const age = ageOf(p);
+    html += `<tr>
+      <td>${idx+1}</td><td>${esc(p.name)}</td><td>${esc(p.gender)}</td>
+      <td>${p.birthYear||''}</td><td>${age===null?'—':age}</td>
+      <td>${esc(p.nation)}</td><td>${esc(p.relation)}</td><td>${esc(p.head)}</td>
+      <td>${esc(p.job1)}</td><td>${esc(p.job2)}</td>
+      <td>${esc(p.duty1)}</td><td>${esc(p.duty2)}</td><td>${esc(p.remark)}</td>
+      <td>
+        <button class="btn sm" onclick="editFromHouseholdMembers('${p.id}')">编辑</button>
+        <button class="btn sm danger" onclick="deleteFromHouseholdMembers('${p.id}')">删除</button>
+      </td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  $('#householdMembersBody').innerHTML = html;
+}
+function editFromHouseholdMembers(id){ $('#householdMembersMask').classList.remove('show'); openPersonModal(id); }
+async function deleteFromHouseholdMembers(id){
+  const ok = await softDelete(id);
+  if(ok){
+    renderHouseholdMembers();
+    if(householdMembersState.open) $('#householdMembersMask').classList.add('show');
+  }
+}
+function openAddMemberModalFromMembers(){
+  const hid = householdMembersState.householdId;
+  if(!hid) return;
+  $('#householdMembersMask').classList.remove('show');
+  openAddMemberModal(hid);
+}
+
+/* =========================================================
+ *  软删除 / 恢复 / 永久删除
+ * ========================================================= */
+async function softDelete(id){
+  const p = people.find(x => x.id === id);
+  if(!p) return false;
+  if(!confirm(`确定删除「${p.name}」吗？删除后可在「设置 → 数据回收站」恢复。`)) return false;
+  p.deletedAt = Date.now();
+  people = people.filter(x => x.id !== id);
+  UI.selected.delete(id);
+  renumber();
+  deletedRecords.push(p);
+  await persist();
+  refresh();
+  toast('已移入回收站','success');
+  return true;
+}
+async function deletePerson(id){ await softDelete(id); }
+
+async function batchDelete(){
+  if(!UI.selected.size){ toast('请先勾选要删除的人员','warn'); return; }
+  if(!confirm(`确定删除选中的 ${UI.selected.size} 条记录吗？可在回收站恢复。`)) return;
+  const now = Date.now();
+  const removed = [];
+  people = people.filter(p => {
+    if(UI.selected.has(p.id)){ p.deletedAt = now; removed.push(p); return false; }
+    return true;
+  });
+  UI.selected.clear();
+  renumber();
+  deletedRecords = deletedRecords.concat(removed);
+  await persist();
+  refresh();
+  toast(`已移入回收站 ${removed.length} 条`,'success');
+}
+
+async function restoreFromTrash(id){
+  const p = deletedRecords.find(x => x.id === id);
+  if(!p) return;
+  p.deletedAt = null;
+  deletedRecords = deletedRecords.filter(x => x.id !== id);
+  people.push(p);
+  renumber();
+  await persist();
+  refresh();
+  toast('已恢复：' + p.name, 'success');
+}
+
+async function permanentlyDelete(id){
+  const p = deletedRecords.find(x => x.id === id);
+  if(!p) return;
+  if(!confirm(`永久删除「${p.name}」？此操作不可恢复！`)) return;
+  deletedRecords = deletedRecords.filter(x => x.id !== id);
+  await persist();
+  renderTrashList();
+  toast('已永久删除','success');
+}
+
+async function emptyTrash(){
+  if(!deletedRecords.length){ toast('回收站已空','warn'); return; }
+  if(!confirm(`确定永久删除回收站中全部 ${deletedRecords.length} 条记录？`)) return;
+  deletedRecords = [];
+  await persist();
+  renderTrashList();
+  toast('回收站已清空','success');
+}
+
+function renderTrashList(){
+  const box = $('#trashList');
+  if(!box) return;
+  if(!deletedRecords.length){
+    box.innerHTML = '<div class="empty">回收站为空</div>';
+    return;
+  }
+  deletedRecords.sort((a,b) => (b.deletedAt||0) - (a.deletedAt||0));
+  let html = '';
+  deletedRecords.forEach(p => {
+    const d = p.deletedAt ? new Date(p.deletedAt).toLocaleString('zh-CN') : '';
+    html += `<div class="trash-item">
+      <span class="trash-name">${esc(p.name)}</span>
+      <span class="trash-meta">${esc(p.gender)} · 户主 ${esc(p.head||'—')} · 删除于 ${esc(d)}</span>
+      <button class="btn sm" onclick="restoreFromTrash('${p.id}')">恢复</button>
+      <button class="btn sm danger" onclick="permanentlyDelete('${p.id}')">彻底删除</button>
+    </div>`;
+  });
+  html += `<div style="padding:10px 12px;border-top:1px solid var(--border);text-align:right;">
+    <button class="btn sm danger" onclick="emptyTrash()">清空回收站</button></div>`;
+  box.innerHTML = html;
+}
+
+/* =========================================================
+ *  创建户主
+ * ========================================================= */
+function openCreateHouseholdModal(){
+  $('#ch_name').value = ''; $('#ch_gender').value = '男';
+  $('#ch_birthYear').value = ''; $('#ch_nation').value = '';
+  $('#ch_job1').value = ''; $('#ch_job2').value = '';
+  $('#ch_duty1').value = ''; $('#ch_duty2').value = ''; $('#ch_remark').value = '';
+  $('#createHouseholdMask').classList.add('show');
+  setTimeout(() => $('#ch_name').focus(), 60);
+}
+function closeCreateHousehold(){ $('#createHouseholdMask').classList.remove('show'); }
+async function submitCreateHousehold(){
+  const name = $('#ch_name').value.trim();
+  if(!name){ toast('请填写户主姓名','error'); $('#ch_name').focus(); return; }
+  const birthRaw = $('#ch_birthYear').value.trim();
+  const p = {
+    id: uid(), seq: 0, householdId: makeHid('h_'), archiveId: currentArchiveId, deletedAt: null,
+    name, gender: $('#ch_gender').value,
+    birthYear: birthRaw ? Number(birthRaw) : curYear(),
+    nation: $('#ch_nation').value.trim(),
+    relation: '户主', head: name,
+    job1: $('#ch_job1').value.trim(), job2: $('#ch_job2').value.trim(),
+    duty1: $('#ch_duty1').value.trim(), duty2: $('#ch_duty2').value.trim(),
+    remark: $('#ch_remark').value.trim()
+  };
+  people.push(p); renumber();
+  await persist(); closeCreateHousehold(); refresh();
+  toast('已创建新户主：' + name, 'success');
+}
+
+/* =========================================================
+ *  统计
+ * ========================================================= */
+function groupRows(list, keyFn){
+  const map = new Map();
+  list.forEach(p => {
+    const raw = keyFn(p); if(raw==null) return;
+    const key = String(raw).trim(); if(!key) return;
+    if(!map.has(key)) map.set(key, { key, male:0, female:0, total:0, memberIds:[] });
+    const o = map.get(key);
+    o.total++; o.memberIds.push(p.id);
+    if(p.gender==='男') o.male++; else if(p.gender==='女') o.female++;
+  });
+  return Array.from(map.values());
+}
+function computeStats(){
+  const result = [];
+  (function(){
+    const m = people.filter(p => p.gender==='男'), f = people.filter(p => p.gender==='女');
+    result.push({ title:'性别统计', label:'性别', rows:[
+      {key:'男',male:m.length,female:0,total:m.length,memberIds:m.map(p=>p.id)},
+      {key:'女',male:0,female:f.length,total:f.length,memberIds:f.map(p=>p.id)}
+    ]});
+  })();
+  result.push({ title:'民族统计', label:'民族', rows:groupRows(people, p=>p.nation).sort((a,b)=>b.total-a.total||a.key.localeCompare(b.key,'zh')) });
+  (function(){
+    const rows = AGE_BUCKETS.map(b => ({ key:b.label, male:0, female:0, total:0, memberIds:[] }));
+    const unknown = { key:'年龄未知/异常', male:0, female:0, total:0, memberIds:[] };
+    people.forEach(p => {
+      const a = ageOf(p); let idx = -1;
+      if(a!==null) idx = AGE_BUCKETS.findIndex(b => a>=b.min && a<=b.max);
+      const t = idx<0?unknown:rows[idx];
+      t.total++; t.memberIds.push(p.id);
+      if(p.gender==='男') t.male++; else if(p.gender==='女') t.female++;
+    });
+    if(unknown.total) rows.push(unknown);
+    result.push({ title:'年龄分段统计', label:'年龄段', rows });
+  })();
+  const add = (title, label, fn) => result.push({ title, label, rows:groupRows(people, fn).sort((a,b)=>b.total-a.total||a.key.localeCompare(b.key,'zh')) });
+  add('职业1统计','职业1',p=>p.job1); add('职业2统计','职业2',p=>p.job2);
+  add('职务1统计','职务1',p=>p.duty1); add('职务2统计','职务2',p=>p.duty2);
+  (function(){
+    const wr = people.filter(p => p.remark && p.remark.trim());
+    result.push({ title:'备注统计', label:'备注内容', sub:`有备注人数：${wr.length} 人`, rows:groupRows(wr, p=>p.remark).sort((a,b)=>b.total-a.total||a.key.localeCompare(b.key,'zh')) });
+  })();
+  return result;
+}
+function buildStatCard(b, bi){
+  const tm = b.rows.reduce((s,r)=>s+r.male,0);
+  const tf = b.rows.reduce((s,r)=>s+r.female,0);
+  const tt = b.rows.reduce((s,r)=>s+r.total,0);
+  const body = b.rows.length
+    ? b.rows.map((r,ri)=>`<tr><td>${esc(r.key)}</td><td>${r.male}</td><td>${r.female}</td><td class="strong">${r.total}</td><td><button class="btn sm" ${r.total?'':'disabled'} onclick="openStatDetail(${bi},${ri})">查看</button></td></tr>`).join('')
+    : `<tr><td colspan="5" class="empty">暂无数据</td></tr>`;
+  return `<div class="card stat-card">
+    <div class="stat-head"><h3>${esc(b.title)}</h3><span class="muted">${b.sub?esc(b.sub):'共 '+tt+' 人'}</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>${esc(b.label)}</th><th>男</th><th>女</th><th>合计</th><th style="width:80px">操作</th></tr></thead>
+      <tbody>${body}<tr class="total-row"><td>合计</td><td>${tm}</td><td>${tf}</td><td class="strong">${tt}</td><td></td></tr></tbody>
+    </table></div>
+  </div>`;
+}
+function renderStats(){
+  statsCache = computeStats();
+  $('#statsContent').innerHTML = statsCache.map((b,bi)=>buildStatCard(b,bi)).join('');
+  $('#statTip').textContent = `统计时间：${new Date().toLocaleString('zh-CN')}`;
+  if(statDetailState.open) renderStatDetail();
+}
+function openStatDetail(bi, ri){
+  const b = statsCache[bi]; if(!b) return;
+  const row = b.rows[ri]; if(!row) return;
+  statDetailState = { open:true, blockTitle:b.title, rowKey:row.key };
+  renderStatDetail();
+  $('#statDetailMask').classList.add('show');
+}
+function closeStatDetail(){ statDetailState = {open:false,blockTitle:'',rowKey:''}; $('#statDetailMask').classList.remove('show'); }
+function renderStatDetail(){
+  const b = statsCache.find(x => x.title === statDetailState.blockTitle);
+  if(!b){ closeStatDetail(); return; }
+  const row = b.rows.find(r => r.key === statDetailState.rowKey);
+  if(!row){ $('#statDetailTitle').textContent = `${statDetailState.blockTitle} - ${statDetailState.rowKey}`; $('#statDetailBody').innerHTML='<div class="empty">已无人员</div>'; return; }
+  const members = people.filter(p => row.memberIds.includes(p.id));
+  $('#statDetailTitle').textContent = `${b.title} - ${row.key}（${members.length} 人）`;
+  if(!members.length){ $('#statDetailBody').innerHTML='<div class="empty">暂无人员</div>'; return; }
+  members.sort((a,b)=>(Number(a.seq)||0)-(Number(b.seq)||0));
+  let html = `<div class="table-wrap"><table><thead><tr>
+    <th>序号</th><th>姓名</th><th>性别</th><th>出生年份</th><th>年龄</th>
+    <th>民族</th><th>户主关系</th><th>户主</th>
+    <th>职业1</th><th>职业2</th><th>职务1</th><th>职务2</th><th>备注</th>
+    <th style="width:120px">操作</th></tr></thead><tbody>`;
+  members.forEach((p,idx) => {
+    const age = ageOf(p);
+    html += `<tr><td>${idx+1}</td><td>${esc(p.name)}</td><td>${esc(p.gender)}</td>
+      <td>${p.birthYear||''}</td><td>${age===null?'—':age}</td>
+      <td>${esc(p.nation)}</td><td>${esc(p.relation)}</td><td>${esc(p.head)}</td>
+      <td>${esc(p.job1)}</td><td>${esc(p.job2)}</td>
+      <td>${esc(p.duty1)}</td><td>${esc(p.duty2)}</td><td>${esc(p.remark)}</td>
+      <td><button class="btn sm" onclick="editFromStatDetail('${p.id}')">编辑</button>
+          <button class="btn sm danger" onclick="deleteFromStatDetail('${p.id}')">删除</button></td></tr>`;
+  });
+  html += '</tbody></table></div>';
+  $('#statDetailBody').innerHTML = html;
+}
+function editFromStatDetail(id){ $('#statDetailMask').classList.remove('show'); openPersonModal(id); }
+async function deleteFromStatDetail(id){ await softDelete(id); if(statDetailState.open) renderStatDetail(); }
+
+/* =========================================================
+ *  导出
+ * ========================================================= */
+function downloadText(text, filename){
+  const blob = new Blob([text], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 200);
+}
+function csvCell(v){
+  const s = String(v==null?'':v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+}
+function buildPeopleAOA(){
+  const header = ['序号','姓名','性别','出生年份','年龄','民族','户主关系','户主','职业1','职业2','职务1','职务2','备注'];
+  const rows = people.map(p => {
+    const a = ageOf(p);
+    return [p.seq, p.name, p.gender, p.birthYear||'', a===null?'':a, p.nation, p.relation, p.head, p.job1, p.job2, p.duty1, p.duty2, p.remark];
+  });
+  return [header].concat(rows);
+}
+function exportPeopleCSV(){
+  const aoa = buildPeopleAOA();
+  const text = '\uFEFF' + aoa.map(r => r.map(csvCell).join(',')).join('\r\n');
+  downloadText(text, `人员名单_${currentArchiveName()}_${dateStr()}.csv`);
+  toast('已导出 CSV','success');
+}
+function exportPeopleExcel(){
+  if(!window.XLSX){ toast('Excel 组件未加载，请改用 CSV','warn',4000); return; }
+  const aoa = buildPeopleAOA();
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = aoa[0].map((_,i)=>({wch:i===12?26:(i===1?12:10)}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '人员名单');
+  XLSX.writeFile(wb, `人员名单_${currentArchiveName()}_${dateStr()}.xlsx`);
+  toast('已导出 Excel','success');
+}
+
+/* 一户一 Sheet */
+function exportOneSheetPerHousehold(){
+  if(!window.XLSX){ toast('Excel 组件未加载，请联网后重试','warn',4000); return; }
+  const households = buildHouseholdList();
+  if(!households.length){ toast('暂无数据','warn'); return; }
+  const wb = XLSX.utils.book_new();
+  const usedNames = new Set();
+  households.forEach(h => {
+    const roomNo = h.roomNo || '000';
+    let base = `${roomNo}_${h.headName || '未指定'}`;
+    base = base.replace(/[\\\/\?\*\[\]:]/g, '').slice(0, 28) || ('户_' + roomNo);
+    let sheetName = base, i = 2;
+    while(usedNames.has(sheetName)){ sheetName = base.slice(0, 25) + '_' + (i++); }
+    usedNames.add(sheetName);
+
+    const aoa = [];
+    aoa.push(['房间号', roomNo, '', '户主', h.headName, '', '总人数', h.members.length]);
+    aoa.push([]);
+    aoa.push(['姓名','性别','出生年份','年龄','民族','户主关系','户主','职业1','职业2','职务1','职务2','备注']);
+    const members = h.members.slice().sort((a,b)=>(Number(a.seq)||0)-(Number(b.seq)||0));
+    members.forEach(p => {
+      const age = ageOf(p);
+      aoa.push([p.name, p.gender, p.birthYear||'', age===null?'':age, p.nation, p.relation, p.head, p.job1, p.job2, p.duty1, p.duty2, p.remark]);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{wch:12},{wch:6},{wch:10},{wch:6},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:20}];
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  });
+  XLSX.writeFile(wb, `一户一表_${currentArchiveName()}_${dateStr()}.xlsx`);
+  toast(`已导出 ${households.length} 户的家庭表`, 'success');
+}
+
+function exportJSON(){
+  const data = JSON.stringify({
+    app: 'community-people-manager',
+    version: 3,
+    archiveName: currentArchiveName(),
+    exportAt: new Date().toISOString(),
+    people,
+    deletedRecords
+  }, null, 2);
+  const blob = new Blob([data], {type:'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `人员数据备份_${currentArchiveName()}_${dateStr()}.json`;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 200);
+  onBackupDone();
+  toast('已导出 JSON 备份','success');
+}
+
+function downloadTemplate(type){
+  const header = ['序号','姓名','性别','出生年份','民族','户主关系','户主','职业1','职业2','职务1','职务2','备注'];
+  const sample = [1, '张三', '男', 1980, '汉族', '户主', '张三', '工人', '', '组长', '', '示例行，导入前请删除'];
+  if(type === 'csv'){
+    const text = '\uFEFF' + [header, sample].map(r => r.map(csvCell).join(',')).join('\r\n');
+    downloadText(text, '人员导入模板.csv');
+    toast('已下载 CSV 模板','success');
+    return;
+  }
+  if(!window.XLSX){ toast('Excel 组件未加载，请下载 CSV 模板','warn',4000); return; }
+  const ws = XLSX.utils.aoa_to_sheet([header, sample]);
+  ws['!cols'] = header.map((_,i)=>({wch:i===11?24:12}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '人员名单');
+  XLSX.writeFile(wb, '人员导入模板.xlsx');
+  toast('已下载 Excel 模板','success');
+}
+
+/* =========================================================
+ *  导入：解析 + 预览 + 冲突处理
+ * ========================================================= */
+function parseCSV(text){
+  text = text.replace(/^\uFEFF/, '');
+  const rows = []; let row=[], cell='', inQ=false;
+  for(let i=0; i<text.length; i++){
+    const c = text[i];
+    if(inQ){
+      if(c === '"'){ if(text[i+1]==='"'){ cell+='"'; i++; } else inQ=false; }
+      else cell += c;
+    }else{
+      if(c === '"') inQ = true;
+      else if(c === ','){ row.push(cell); cell=''; }
+      else if(c === '\n'){ row.push(cell); rows.push(row); row=[]; cell=''; }
+      else if(c === '\r'){ /* skip */ }
+      else cell += c;
+    }
+  }
+  if(cell !== '' || row.length){ row.push(cell); rows.push(row); }
+  if(!rows.length) return [];
+  const header = rows[0].map(h => String(h).trim());
+  return rows.slice(1)
+    .filter(r => r.some(v => String(v).trim() !== ''))
+    .map(r => { const o = {}; header.forEach((h,i)=>{ if(h) o[h] = r[i]!==undefined ? r[i] : ''; }); return o; });
+}
+
+async function handleImportFile(file){
+  const fname = file.name.toLowerCase();
+  let rawRows = [];
+  if(fname.endsWith('.json')){
+    const text = await file.text();
+    const data = JSON.parse(text);
+    rawRows = Array.isArray(data) ? data : (data.people || []);
+  }else if(fname.endsWith('.csv')){
+    const text = await file.text();
+    rawRows = parseCSV(text);
+  }else if(fname.endsWith('.xlsx') || fname.endsWith('.xls')){
+    if(!window.XLSX) throw new Error('Excel 解析组件未加载，请联网后重试或改用 CSV 导入');
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, {type:'array'});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    rawRows = XLSX.utils.sheet_to_json(ws, {defval:'', raw:false});
+  }else throw new Error('不支持的文件格式');
+
+  const valid = [], invalid = [];
+  rawRows.forEach((o, idx) => {
+    const r = normalizeImportRow(o);
+    if(r) valid.push(r);
+    else invalid.push({ rowIndex: idx + 2, raw: o });
+  });
+
+  if(!valid.length && !invalid.length) throw new Error('文件中没有可导入的数据');
+
+  pendingImportPreview = { valid, invalid, total: rawRows.length };
+  showImportPreview();
+}
+
+function showImportPreview(){
+  const { valid, invalid, total } = pendingImportPreview;
+  const sample = [];
+  for(let i=0; i<Math.min(20, valid.length); i++) sample.push({ ok:true, data: valid[i] });
+  for(let i=0; i<Math.min(20, invalid.length); i++) sample.push({ ok:false, data: invalid[i] });
+  const totalInvalid = invalid.length;
+
+  let summaryHtml = `<div class="preview-summary">
+    <b>共解析 ${total} 行数据</b>：有效 <b style="color:#10b981">${valid.length}</b> 行
+    ${totalInvalid ? `，无效 <b style="color:#e5484d">${totalInvalid}</b> 行（缺姓名等，将自动忽略）` : ''}
+  </div>`;
+
+  let tableHtml = '';
+  if(sample.length){
+    tableHtml = `<div style="max-height:420px;overflow:auto;border:1px solid var(--border);border-radius:8px;">
+      <table class="preview-table"><thead><tr>
+        <th>#</th><th>姓名</th><th>性别</th><th>出生年份</th><th>民族</th><th>户主关系</th><th>户主</th><th>职业1</th><th>职务1</th><th>备注</th>
+      </tr></thead><tbody>`;
+    sample.forEach(it => {
+      if(it.ok){
+        const d = it.data;
+        tableHtml += `<tr><td></td><td>${esc(d.name)}</td><td>${esc(d.gender)}</td>
+          <td>${d.birthYear||''}</td><td>${esc(d.nation)}</td><td>${esc(d.relation)}</td>
+          <td>${esc(d.head)}</td><td>${esc(d.job1)}</td><td>${esc(d.duty1)}</td><td>${esc(d.remark)}</td></tr>`;
+      }else{
+        tableHtml += `<tr class="row-invalid"><td>${it.data.rowIndex}</td><td colspan="9" class="muted">无效行：缺姓名或格式错误</td></tr>`;
+      }
+    });
+    tableHtml += '</tbody></table></div>';
+    if(valid.length + invalid.length > sample.length){
+      tableHtml += `<p class="hint">仅预览前 ${sample.length} 行，完整数据将在确认后导入。</p>`;
+    }
+  }
+
+  $('#importPreviewBody').innerHTML = summaryHtml + tableHtml;
+  const btn = $('#importPreviewConfirmBtn');
+  if(btn){ btn.disabled = valid.length === 0; btn.textContent = valid.length ? `确认导入 ${valid.length} 条` : '无可导入数据'; }
+  $('#importPreviewMask').classList.add('show');
+}
+
+function cancelImportPreview(){
+  pendingImportPreview = { valid: [], invalid: [], total: 0 };
+  $('#importPreviewMask').classList.remove('show');
+}
+
+async function confirmImportPreview(){
+  const valid = pendingImportPreview.valid.slice();
+  cancelImportPreview();
+  if(!valid.length){ toast('没有可导入的有效数据','warn'); return; }
+
+  assignHouseholdsForImport(valid);
+
+  const byName = new Map();
+  people.forEach(p => { if(p.name && !byName.has(p.name)) byName.set(p.name, p); });
+  const bySeq = new Map();
+  people.forEach(p => { if(Number(p.seq) > 0) bySeq.set(Number(p.seq), p); });
+
+  const conflicts = [];
+  valid.forEach(r => {
+    const c1 = byName.get(r.name) || null;
+    const c2 = Number(r.seq) > 0 ? (bySeq.get(Number(r.seq)) || null) : null;
+    if(c1 || c2){
+      const reasons = [];
+      if(c1) reasons.push('姓名相同');
+      if(c2) reasons.push('序号相同');
+      conflicts.push({ row: r, existing: c1 || c2, reason: reasons.join('、') });
+    }
+  });
+
+  if(!conflicts.length){
+    valid.forEach(r => { r.id = uid(); r.archiveId = currentArchiveId; r.deletedAt = null; people.push(r); });
+    renumber();
+    await persist(); refresh();
+    toast(`导入成功，共新增 ${valid.length} 条数据`, 'success', 3500);
+    return;
+  }
+  pendingImport = { rows: valid, conflicts };
+  showConflictModal();
+}
+
+function assignHouseholdsForImport(rows){
+  const existing = new Map();
+  people.forEach(p => {
+    const h = (p.head || '').trim();
+    if(h && p.relation === '户主' && !existing.has(h)) existing.set(h, p.householdId);
+  });
+  const batchHead = new Map();
+  rows.forEach(r => {
+    if(r.relation === '户主'){
+      const hid = makeHid('h_');
+      r.householdId = hid;
+      r.head = r.name;
+      const h = (r.head || '').trim();
+      if(!batchHead.has(h)) batchHead.set(h, hid);
+    }
+  });
+  const noHeadHid = makeHid('h_nohd_');
+  rows.forEach(r => {
+    if(r.householdId) return;
+    const h = (r.head || '').trim();
+    if(!h){ r.householdId = noHeadHid; return; }
+    if(batchHead.has(h)){ r.householdId = batchHead.get(h); return; }
+    if(existing.has(h)){ r.householdId = existing.get(h); return; }
+    const hid = makeHid('h_'); batchHead.set(h, hid); r.householdId = hid;
+  });
+}
+
+function showConflictModal(){
+  const { rows, conflicts } = pendingImport;
+  const sample = conflicts.slice(0,6).map(c =>
+    `<div style="padding:6px 0;border-bottom:1px dashed #e5e7eb;font-size:13px;">
+      <b>${esc(c.row.name)}</b>（${esc(c.row.gender)}）<span class="muted">— 冲突原因：${esc(c.reason)}</span>
+    </div>`).join('');
+  $('#conflictBody').innerHTML = `
+    <p style="margin-top:0;">本次导入共 <b>${rows.length}</b> 条，其中 <b style="color:#e5484d">${conflicts.length}</b> 条与现有数据重复。</p>
+    <div style="background:#f8fafc;border-radius:8px;padding:10px;max-height:180px;overflow:auto;">${sample}
+      ${conflicts.length > 6 ? `<div class="muted" style="padding-top:8px;">… 还有 ${conflicts.length - 6} 条</div>` : ''}
+    </div>
+    <p class="hint" style="margin-bottom:0;">· <b>跳过重复</b>：只导入不重复数据<br>
+    · <b>覆盖现有</b>：用导入数据替换已存在的重复记录<br>
+    · <b>仍然新增</b>：全部导入（会产生重复记录）</p>`;
+  $('#conflictMask').classList.add('show');
+}
+function closeConflictModal(){ $('#conflictMask').classList.remove('show'); }
+
+async function resolveConflict(mode){
+  const { rows, conflicts } = pendingImport;
+  const conflictSet = new Set(conflicts.map(c => c.row));
+  if(mode === 'overwrite'){
+    const removeIds = new Set(conflicts.map(c => c.existing.id));
+    people = people.filter(p => !removeIds.has(p.id));
+    rows.forEach(r => { r.id = uid(); r.archiveId = currentArchiveId; r.deletedAt = null; people.push(r); });
+  }else if(mode === 'skip'){
+    rows.forEach(r => { if(!conflictSet.has(r)){ r.id = uid(); r.archiveId = currentArchiveId; r.deletedAt = null; people.push(r); } });
+  }else{
+    rows.forEach(r => { r.id = uid(); r.archiveId = currentArchiveId; r.deletedAt = null; people.push(r); });
+  }
+  renumber(); await persist();
+  closeConflictModal();
+  pendingImport = { rows: [], conflicts: [] };
+  refresh();
+  if(mode === 'add') toast(`⚠ 已强制新增 ${rows.length} 条数据，其中 ${conflicts.length} 条为重复数据`,'error',6000);
+  else if(mode === 'overwrite') toast(`导入完成：覆盖 ${conflicts.length} 条`,'success',3500);
+  else toast(`导入完成：跳过 ${conflicts.length} 条重复`,'success',3500);
+}
+
+/* =========================================================
+ *  设置页面
+ * ========================================================= */
+function renderSettings(){
+  $('#optRelations').value = settings.relations.join('\n');
+  $('#optNations').value = settings.nations.join('\n');
+  $('#optJobs').value = settings.jobs.join('\n');
+  $('#optDuties').value = settings.duties.join('\n');
+  $('#themeColor').value = settings.theme;
+  $('#miniList').innerHTML = miniListHtml();
+  renderColorPresets();
+  renderArchiveList();
+  renderTrashList();
+}
+
+function miniListHtml(){
+  if(!people.length) return '<div class="empty">暂无数据</div>';
+  const roomMap = computeRoomNumbers();
+  const list = people.slice().sort((a,b) => a.name.localeCompare(b.name,'zh'));
+  return list.map(p => `
+    <div class="mini-item">
+      <span class="mini-name">${esc(p.name)}</span>
+      <span class="mini-meta">房间 ${roomMap.get(p.householdId)||'—'} · ${esc(p.gender)} · 户主：${esc(p.head||'—')}</span>
+      <button class="btn sm" onclick="openPersonModal('${p.id}')">编辑</button>
+      <button class="btn sm danger" onclick="deletePerson('${p.id}')">删除</button>
+    </div>`).join('');
+}
+
+function renderArchiveList(){
+  const box = $('#archiveList'); if(!box) return;
+  box.innerHTML = archives.map(a => {
+    const isCur = a.id === currentArchiveId;
+    const created = a.createdAt ? new Date(a.createdAt).toLocaleDateString('zh-CN') : '';
+    return `<div class="archive-item ${isCur?'current':''}">
+      <span class="archive-name">${esc(a.name)}${isCur?' <span class="muted">(当前)</span>':''}</span>
+      <span class="archive-meta">创建于 ${esc(created)}</span>
+      ${isCur?'':`<button class="btn sm" onclick="switchArchive('${a.id}')">切换</button>`}
+      <button class="btn sm" onclick="renameArchive('${a.id}')">重命名</button>
+      <button class="btn sm danger" onclick="deleteArchive('${a.id}')">删除</button>
+    </div>`;
+  }).join('');
+}
+
+function saveOptions(){
+  const toArr = v => v.split('\n').map(s => s.trim()).filter(Boolean);
+  const relations = toArr($('#optRelations').value);
+  if(!relations.length){ toast('户主关系选项不能为空','error'); return; }
+  settings.relations = relations;
+  settings.nations = toArr($('#optNations').value);
+  settings.jobs = toArr($('#optJobs').value);
+  settings.duties = toArr($('#optDuties').value);
+  saveSettings(); renderDatalists();
+  toast('字段选项已保存','success');
+}
+
+const PRESET_COLORS = ['#2f6fed','#0ea5e9','#10b981','#f59e0b','#ef4444','#8b5cf6','#ec4899','#0f766e','#1e293b'];
+function renderColorPresets(){
+  $('#colorPresets').innerHTML = PRESET_COLORS.map(c =>
+    `<div class="color-dot" style="background:${c}" title="${c}" onclick="onThemeChange('${c}');$('#themeColor').value='${c}'"></div>`
+  ).join('');
+}
+
+async function clearAll(){
+  if(!confirm(`确定清空「${currentArchiveName()}」的全部人员数据吗？此操作不可恢复！\n建议先导出 JSON 备份。`)) return;
+  if(!confirm('再次确认：所有人员数据将被永久删除，是否继续？')) return;
+  people = []; deletedRecords = [];
+  UI.selected.clear(); UI.houseFilter=''; UI.householdKeyword=''; UI.nationFilter=''; UI.keyword=''; UI.page=1;
+  const si = $('#searchInput'); if(si) si.value = '';
+  const hs = $('#householdSearch'); if(hs) hs.value = '';
+  await persist(); refresh();
+  toast('已清空当前档案数据','success');
+}
+
+/* =========================================================
+ *  启动
+ * ========================================================= */
+init().catch(err => {
+  console.error(err);
+  toast('初始化失败：' + (err.message || err), 'error', 6000);
+});
+</script>
+</body>
+</html>
