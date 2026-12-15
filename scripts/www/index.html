@@ -1,0 +1,2919 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>房租收租管理</title>
+<!-- 芯烨官方 SDK，必须和 index.html 同目录 -->
+<script src="jsbridge-mini.js"></script>
+<style>
+:root{
+  --blue:#2563eb;--blue-d:#1d4ed8;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;
+  --text:#0f172a;--muted:#64748b;--green:#059669;--red:#dc2626;--orange:#ea580c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans Thai",sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;padding-bottom:50px;transition:background-color .2s}
+
+.topbar{position:sticky;top:0;z-index:100;background:#fff;border-bottom:1px solid var(--line);
+  box-shadow:0 1px 3px rgba(15,23,42,.05)}
+.tabs-wrap{display:flex;align-items:center;gap:6px;padding:8px;max-width:900px;margin:0 auto}
+.tabs{flex:1;display:flex;gap:4px}
+.tabs button{flex:1;border:none;background:transparent;padding:9px 4px;border-radius:10px;
+  font-size:13px;color:var(--muted);font-weight:500;cursor:pointer;white-space:nowrap;transition:.15s;font-family:inherit}
+.tabs button.active{background:var(--blue);color:#fff;font-weight:600}
+.icon-top-btn{display:flex;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;
+  cursor:pointer;font-size:16px;flex-shrink:0;transition:.15s;font-family:inherit;position:relative}
+.icon-top-btn:hover{background:#f8fafc;border-color:#94a3b8}
+.icon-top-btn .notif-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:4px;
+  background:#dc2626;border:1.5px solid #fff;display:none}
+.user-switch-btn{display:flex;align-items:center;gap:5px;padding:8px 11px;
+  border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;
+  font-family:inherit;font-size:13px;color:var(--text);transition:.15s;flex-shrink:0}
+.user-switch-btn:hover{background:#f8fafc;border-color:#94a3b8}
+.user-switch-btn .user-icon{font-size:14px}
+.user-switch-btn .user-name{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+
+main{max-width:900px;margin:0 auto;padding:12px}
+.page{display:none}
+.page.active{display:block;animation:pageIn .22s ease}
+@keyframes pageIn{
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04)}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap}
+.card-head .title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.card-head .amt{font-weight:700;color:var(--blue);font-size:16px}
+.card.card-disabled{opacity:.55;background:#f8fafc}
+.card.card-disabled input{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
+.card.card-disabled .amt{color:#94a3b8}
+
+input,select{font-family:inherit;font-size:15px;border:1px solid #cbd5e1;border-radius:9px;
+  padding:9px 10px;width:100%;background:#fff;color:var(--text);outline:none;transition:.15s}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>span{font-size:12px;color:var(--muted)}
+.formula{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.formula .fld{flex:1 1 100px}
+.formula .op{color:#94a3b8;font-size:18px;padding-bottom:10px;font-weight:600}
+.formula .fld b{font-size:15px;padding:9px 0;color:var(--blue)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.warn-text{color:#b45309;background:#fef3c7;border:1px solid #fde68a;border-radius:8px;
+  padding:7px 10px;font-size:12px;margin-top:8px;line-height:1.5}
+
+.main-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  margin-bottom:12px;background:#fff;border-radius:14px;padding:9px 12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.06);flex-wrap:wrap}
+.main-toolbar .title{font-weight:600;font-size:15px}
+.month-picker-inline{width:auto;padding:8px 10px;font-size:14px}
+
+.today-due{display:none;background:#fff7ed;border:1px solid #fdba74;color:#c2410c;
+  border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:13px;font-weight:500;line-height:1.5}
+.payday{background:#f8fafc;border:1px solid var(--line);border-radius:10px;
+  padding:9px 12px;margin-top:8px;font-size:13px;color:#475569;line-height:1.6}
+.payday b{color:var(--blue);font-size:15px}
+.payday.highlight{background:#fff7ed;border-color:#fb923c;color:#c2410c;font-weight:600;
+  box-shadow:0 0 0 3px rgba(251,146,60,.15)}
+.payday.highlight b{color:#c2410c}
+.payday.paid{background:#ecfdf5;border-color:#6ee7b7;color:#047857}
+
+.status-card{display:flex;flex-direction:column;gap:10px}
+.status-card.paid{background:#f0fdf4;border:1px solid #bbf7d0}
+.status-card.out{background:#f8fafc;border:1px solid #cbd5e1}
+.status-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.status-label{font-size:13px;color:var(--muted)}
+.status-badge{padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600}
+.status-badge.pending{background:#fff7ed;color:#c2410c}
+.status-badge.done{background:#dcfce7;color:#15803d}
+.status-badge.checked-out{background:#e2e8f0;color:#475569}
+
+.checkout-action-btn{width:100%;padding:12px;font-size:14px;font-weight:600;
+  margin-top:4px;display:flex;align-items:center;justify-content:center;gap:6px}
+.checkout-action-btn.checkout-btn{background:#fef2f2;color:#dc2626;border-color:#fecaca}
+.checkout-action-btn.checkout-btn:hover{background:#fee2e2}
+.checkout-action-btn.checkin-btn{background:#eff6ff;color:var(--blue-d);border-color:#bfdbfe}
+.checkout-action-btn.checkin-btn:hover{background:#dbeafe}
+
+.tag.tag-out{background:#e2e8f0;color:#475569;font-size:11px;padding:2px 7px;border-radius:5px;font-weight:500}
+
+.total-bar{display:flex;justify-content:space-between;align-items:center;
+  background:linear-gradient(135deg,var(--blue),var(--blue-d));color:#fff;padding:14px 16px;
+  border-radius:14px;margin-bottom:12px;font-size:14px;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+.total-bar b{font-size:20px;font-weight:700}
+.total-bar.sub{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:none;margin-bottom:0}
+.total-bar.sub b{color:var(--blue);font-size:18px}
+
+.btn{border:1px solid var(--line);background:#fff;color:#334155;border-radius:10px;
+  padding:10px 14px;font-size:14px;font-weight:500;cursor:pointer;transition:.15s;font-family:inherit;white-space:nowrap}
+.btn:hover{border-color:#94a3b8}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;width:100%;padding:12px;font-size:15px}
+.btn.primary:hover{background:var(--blue-d)}
+.btn.danger{color:var(--red);border-color:#fecaca;background:#fef2f2}
+.btn.danger:hover{background:#fee2e2}
+.btn.sm{padding:6px 11px;font-size:13px}
+.btn.ghost{background:#f8fafc}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.btn-row .btn{flex:1;min-width:96px}
+.btn-row.tight .btn{flex:0 0 auto;min-width:0}
+
+.preview-room-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preview-room-card{background:#fff;border:1px solid var(--line);border-radius:10px;
+  padding:10px 6px;cursor:pointer;transition:.15s;text-align:center;position:relative}
+.preview-room-card:hover{background:#f8fafc;border-color:var(--blue);box-shadow:0 2px 6px rgba(37,99,235,.15)}
+.preview-room-card.overdue{background:#fff7ed;border-color:#fdba74}
+.preview-room-card.overdue:hover{background:#ffedd5}
+.preview-room-card.paid{background:#f0fdf4;border-color:#bbf7d0}
+.preview-room-card.paid:hover{background:#dcfce7}
+.preview-room-card.out{background:#f8fafc;opacity:.7;border-color:#cbd5e1}
+.preview-room-card.empty{background:#fafafa;border-color:#e5e7eb;border-style:dashed}
+.prc-name{font-weight:700;font-size:14px;color:var(--text);word-break:break-all;line-height:1.2}
+.prc-badge{display:inline-block;margin-top:5px;padding:1px 6px;border-radius:4px;
+  font-size:10px;font-weight:500;background:#f1f5f9;color:var(--muted)}
+.prc-badge.overdue{background:#fed7aa;color:#c2410c}
+.prc-badge.paid{background:#dcfce7;color:#15803d}
+.prc-badge.today{background:#fef3c7;color:#b45309}
+.prc-badge.upcoming{background:#e0e7ff;color:#4338ca}
+.prc-badge.out{background:#e2e8f0;color:#475569}
+.prc-badge.pending{background:#fff7ed;color:#c2410c}
+.prc-badge.empty{background:#f3f4f6;color:#9ca3af}
+.prc-amount{font-weight:600;color:var(--blue);font-size:13px;margin-top:5px;line-height:1.2}
+.prc-amount.empty{color:#cbd5e1;font-size:11px;font-weight:400}
+.prc-amount.empty-room{color:#9ca3af;font-size:11px;font-weight:400}
+.preview-room-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:20px 8px;font-size:13px}
+
+/* 打印按钮（卡片右上角） */
+.prc-print-btn{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;
+  border:none;background:rgba(255,255,255,.85);color:#64748b;font-size:13px;
+  line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  padding:0;box-shadow:0 1px 3px rgba(0,0,0,.1);transition:.15s;z-index:2}
+.prc-print-btn:hover{background:var(--blue);color:#fff}
+
+.fab-container{position:fixed;right:20px;bottom:20px;z-index:90;
+  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
+.fab-main{width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;
+  border:none;font-size:24px;cursor:pointer;box-shadow:0 4px 16px rgba(37,99,235,.4);
+  transition:.25s;font-family:inherit;line-height:1;display:flex;align-items:center;justify-content:center;
+  position:relative}
+.fab-main:hover{background:var(--blue-d);box-shadow:0 6px 20px rgba(37,99,235,.5)}
+.fab-main .fab-icon{transition:transform .25s;display:inline-block}
+.fab-main.open .fab-icon{transform:rotate(90deg)}
+.fab-dot{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:5px;
+  background:#dc2626;border:2px solid #fff;display:none}
+.fab-action{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
+  border:none;background:#fff;color:var(--text);font-size:13px;cursor:pointer;
+  box-shadow:0 2px 8px rgba(15,23,42,.15);opacity:0;transform:translateY(10px) scale(.9);
+  pointer-events:none;transition:.2s;font-family:inherit;white-space:nowrap}
+.fab-container.open .fab-action{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.fab-action:hover{background:#f8fafc}
+.fab-action .fab-icon{font-size:15px}
+
+.exp-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.exp-filters select{width:auto;padding:6px 10px;font-size:13px}
+.exp-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;
+  border-bottom:1px solid #f1f5f9;gap:10px}
+.exp-item:last-child{border-bottom:none}
+.exp-main{min-width:0;flex:1}
+.exp-name{font-weight:500;word-break:break-all}
+.exp-meta{font-size:12px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.exp-right{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.exp-right b{color:var(--red);font-size:15px}
+.icon-btn{border:none;background:#f1f5f9;color:#64748b;width:28px;height:28px;border-radius:8px;
+  cursor:pointer;font-size:12px;line-height:1;font-family:inherit;transition:.15s}
+.icon-btn:hover{background:#e2e8f0}
+.icon-btn.del{background:#fef2f2;color:var(--red)}
+.icon-btn.del:hover{background:#fee2e2}
+.tag{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;
+  background:#eff6ff;color:#2563eb;font-weight:500}
+.tag.water{background:#ecfeff;color:#0891b2}
+.tag.clean{background:#ecfdf5;color:#059669}
+.tag.garbage{background:#fff7ed;color:#ea580c}
+.tag.other{background:#f1f5f9;color:#64748b}
+
+.user-item{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding:11px 0;border-bottom:1px solid #f1f5f9;flex-wrap:wrap}
+.user-item:last-child{border-bottom:none}
+.user-item.current{background:#f0fdf4;margin:0 -14px;padding:11px 14px;border-radius:8px}
+.user-item-name{font-weight:600;font-size:15px;word-break:break-all;flex:1;min-width:80px}
+.user-item-actions{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.user-item-badge{padding:4px 10px;background:#dcfce7;color:#15803d;border-radius:999px;
+  font-size:12px;font-weight:600}
+
+.user-switch-list{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.user-switch-item{display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;border:1px solid var(--line);border-radius:10px;
+  cursor:pointer;transition:.15s;background:#fff;font-family:inherit}
+.user-switch-item:hover{background:#f8fafc;border-color:#94a3b8}
+.user-switch-item.current{background:#eff6ff;border-color:#93c5fd}
+.user-switch-item .name{font-weight:600;font-size:14px;color:var(--text)}
+.user-switch-item .badge{padding:2px 8px;background:#dbeafe;color:var(--blue-d);
+  border-radius:999px;font-size:11px;font-weight:600}
+.user-switch-item.current .badge{background:var(--blue-d);color:#fff}
+
+.preview-toolbar{display:flex;justify-content:space-between;align-items:center;
+  background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.06);flex-wrap:wrap;gap:10px}
+.preview-month-label{font-weight:600;font-size:15px}
+
+.stat-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat-grid-3 .stat{padding:12px 10px}
+.stat-grid-3 .stat span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat-grid-3 .stat b{font-size:18px;font-weight:700;display:block;word-break:break-all}
+
+.preview-section{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;
+  box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.section-head .title{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.count-badge{display:inline-block;background:#eff6ff;color:var(--blue);padding:2px 8px;
+  border-radius:999px;font-size:12px;font-weight:600;min-width:20px;text-align:center}
+
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:#f8fafc;border-radius:12px;padding:12px}
+.stat span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat b{font-size:17px;font-weight:700}
+.stat.income b{color:var(--green)}
+.stat.expense b{color:var(--red)}
+.stat.net b{color:var(--blue)}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid #f1f5f9}
+th:first-child,td:first-child{text-align:left}
+thead th{color:var(--muted);font-weight:500;font-size:12px;background:#f8fafc}
+tfoot th{font-weight:700;background:#f8fafc;border-bottom:none}
+tbody tr.muted td{color:#cbd5e1}
+.chart-wrap{position:relative;height:220px;margin-top:6px}
+.chart-wrap canvas{width:100%;height:100%;display:block}
+.legend{display:flex;gap:16px;justify-content:center;margin-top:6px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+
+.empty-state{text-align:center;color:var(--muted);padding:24px 10px;font-size:14px;line-height:2}
+.hint{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.7}
+
+.theme-section-label{font-size:12px;color:var(--muted);display:block;margin-bottom:10px}
+.theme-swatch{width:100%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;
+  box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:.15s;padding:0}
+.theme-swatch:hover{transform:scale(1.08)}
+.theme-swatch.active{box-shadow:0 0 0 2px var(--blue);transform:scale(1.05)}
+.theme-custom-input{width:100%;height:48px;padding:4px;border:1px solid var(--line);
+  border-radius:10px;cursor:pointer;background:#fff}
+.bg-swatch{width:100%;height:38px;border-radius:8px;border:3px solid #fff;
+  box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:.15s;padding:0}
+.bg-swatch:hover{transform:translateY(-2px)}
+.bg-swatch.active{box-shadow:0 0 0 2px var(--blue)}
+
+.upcoming-rent-item{display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;gap:10px}
+.upcoming-rent-name{font-weight:700;font-size:15px;color:var(--text);flex:1;word-break:break-all}
+.upcoming-rent-days{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;
+  background:#e0e7ff;color:#4338ca;white-space:nowrap}
+.upcoming-rent-days.today{background:#fef3c7;color:#b45309}
+.upcoming-rent-amount{font-weight:700;color:var(--blue);font-size:14px;white-space:nowrap}
+
+.notif-status{display:flex;justify-content:space-between;align-items:center;
+  padding:14px;background:#f8fafc;border-radius:10px;gap:10px}
+.notif-status-label{font-size:13px;color:var(--muted)}
+.notif-status-value{font-weight:700;font-size:14px}
+.notif-status-value.success{color:#15803d}
+.notif-status-value.warning{color:#c2410c}
+.notif-status-value.danger{color:#dc2626}
+
+.toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;
+  background:rgba(15,23,42,.9);color:#fff;padding:10px 20px;border-radius:999px;font-size:13px;
+  pointer-events:none;transition:.25s;z-index:300;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);
+  display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;
+  opacity:0;visibility:hidden;
+  transition:opacity .2s ease, visibility 0s .2s}
+.modal-mask.show{opacity:1;visibility:visible;
+  transition:opacity .2s ease, visibility 0s}
+.modal-box{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:80vh;
+  display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.2);
+  transform:scale(.92);
+  transition:transform .22s cubic-bezier(.16, 1, .3, 1)}
+.modal-mask.show .modal-box{transform:scale(1)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;
+  padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;gap:10px}
+.modal-head button{border:none;background:#f1f5f9;color:#64748b;width:30px;height:30px;
+  border-radius:8px;cursor:pointer;font-size:14px;flex-shrink:0;font-family:inherit}
+.modal-body{padding:14px 16px;overflow-y:auto}
+
+.room-edit-form{display:flex;flex-direction:column;gap:12px}
+.room-edit-form .grid2{gap:10px;margin-top:0}
+
+.rent-modal-info{display:flex;justify-content:space-between;align-items:flex-end;
+  padding:10px 12px;background:#f8fafc;border-radius:10px;margin-bottom:10px;gap:10px}
+.rent-modal-info .info-item{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rent-modal-info .info-item.right{text-align:right}
+.rent-modal-info .info-label{font-size:11px;color:var(--muted)}
+.rent-modal-info .info-value{font-size:16px;font-weight:700;line-height:1.2;word-break:break-all}
+.rent-modal-info .info-item.right .info-value{font-size:13px;font-weight:500;color:var(--muted)}
+
+@media (max-width:640px){
+  .topbar{position:fixed;bottom:0;top:auto;left:0;right:0;border-bottom:none;
+    border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(15,23,42,.08);
+    padding-bottom:env(safe-area-inset-bottom,0)}
+  body{padding-bottom:78px;padding-top:0}
+  .tabs-wrap{padding:6px 8px;gap:4px}
+  .tabs button{padding:9px 3px;font-size:11px}
+  .icon-top-btn{width:32px;height:32px;font-size:14px}
+  .user-switch-btn{padding:8px;gap:0}
+  .user-switch-btn .user-name{display:none}
+  .toast{bottom:96px}
+  .stat-grid-3{gap:6px}
+  .stat-grid-3 .stat{padding:9px 7px}
+  .stat-grid-3 .stat span{font-size:11px}
+  .stat-grid-3 .stat b{font-size:14px}
+  .main-toolbar{padding:8px 10px}
+  .btn-row .btn{min-width:80px}
+  .fab-container{right:16px;bottom:86px}
+  .fab-main{width:52px;height:52px;font-size:22px}
+  .preview-room-grid{gap:6px}
+  .preview-room-card{padding:8px 4px}
+  .prc-name{font-size:13px}
+  .prc-amount{font-size:12px}
+  .prc-badge{font-size:9px;padding:1px 4px}
+  .modal-box{max-height:88vh}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tabs-wrap">
+    <nav class="tabs" id="tabs">
+      <button data-tab="preview" class="active" data-i18n="tabPreview">👁 预览</button>
+      <button data-tab="expense" data-i18n="tabExpense">📤 支出</button>
+      <button data-tab="summary" data-i18n="tabSummary">📊 总计</button>
+    </nav>
+    <button class="icon-top-btn" id="notifBtn" title="通知">
+      🔔<span class="notif-dot" id="notifDot"></span>
+    </button>
+    <button class="icon-top-btn" id="langBtn" title="语言 / ภาษา">🌐</button>
+    <button class="user-switch-btn" id="topUserBtn" title="切换用户">
+      <span class="user-icon">👤</span>
+      <span class="user-name" id="topUserName">—</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="page active" id="page-preview">
+    <div class="preview-toolbar">
+      <span class="preview-month-label" id="previewMonthLabel">—</span>
+      <input type="month" id="previewMonthPicker" class="month-picker-inline">
+    </div>
+
+    <div id="todayDueBar" class="today-due"></div>
+
+    <div class="stat-grid-3">
+      <div class="stat income"><span data-i18n="pvReceivable">本月应收</span><b id="pvReceivable">¥0.00</b></div>
+      <div class="stat net"><span data-i18n="pvReceived">已收</span><b id="pvReceived">¥0.00</b></div>
+      <div class="stat expense"><span data-i18n="pvPending">待收</span><b id="pvPending">¥0.00</b></div>
+    </div>
+
+    <div class="preview-section">
+      <div class="section-head">
+        <span class="title"><span data-i18n="previewRoomsTitle">🏠 房间</span>
+          <span class="count-badge" id="previewRoomCount">0</span></span>
+        <button class="btn primary" id="markAllPaid" style="width:auto;padding:7px 14px;font-size:13px" data-i18n="pvMarkAll">✓ 一键全部标记已收</button>
+      </div>
+      <div id="previewRoomGrid" class="preview-room-grid"></div>
+    </div>
+  </section>
+
+  <section class="page" id="page-expense">
+    <div class="card">
+      <div class="card-head">
+        <span class="title" data-i18n="expListTitle">支出记录</span>
+        <button class="btn primary" id="expAddNewBtn" style="width:auto;flex:0 0 auto;padding:8px 14px;font-size:13px">➕ <span data-i18n="expAddBtn">添加支出</span></button>
+      </div>
+      <div class="exp-filters">
+        <select id="expMonthFilter"></select>
+        <select id="expCatFilter"></select>
+      </div>
+      <div id="expList"></div>
+      <div class="total-bar sub" style="margin:12px 0 0">
+        <span data-i18n="expTotalLabel">支出合计</span><b id="expTotal">¥0.00</b>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-summary">
+    <div class="card">
+      <div class="card-head">
+        <span class="title" data-i18n="sumTitle">📊 年度汇总</span>
+        <select id="yearPick" style="width:auto;padding:6px 10px;font-size:13px"></select>
+      </div>
+      <div class="stat-grid">
+        <div class="stat income"><span data-i18n="sumIncome">今年总收入</span><b id="sumIncome">¥0.00</b></div>
+        <div class="stat expense"><span data-i18n="sumExpense">今年总支出</span><b id="sumExpense">¥0.00</b></div>
+        <div class="stat net"><span data-i18n="sumNet">今年结余</span><b id="sumNet">¥0.00</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="title" data-i18n="sumBarTitle">📈 每月收支趋势</span></div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#10b981"></i><span data-i18n="sumLegendIncome">收入</span></span>
+        <span><i style="background:#ef4444"></i><span data-i18n="sumLegendExpense">支出</span></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="title" data-i18n="sumPieTitle">🥧 支出分类占比（今年）</span></div>
+      <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+      <div class="stat-grid" id="catStats" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="title" data-i18n="sumMonthDetail">每月明细</span></div>
+      <div class="table-wrap"><table id="monthTable"></table></div>
+    </div>
+  </section>
+</main>
+
+<div class="fab-container" id="fabContainer">
+  <button class="fab-action" data-fab-action="add-room"><span class="fab-icon">🏠</span><span data-i18n="fabAddRoom">新增房间</span></button>
+  <button class="fab-action" data-fab-action="manage-room"><span class="fab-icon">⚙️</span><span data-i18n="fabManageRoom">管理房间</span></button>
+  <button class="fab-action" data-fab-action="user"><span class="fab-icon">👥</span><span data-i18n="fabUser">用户管理</span></button>
+  <button class="fab-action" data-fab-action="theme"><span class="fab-icon">🎨</span><span data-i18n="fabTheme">自定义颜色</span></button>
+  <button class="fab-action" data-fab-action="printer"><span class="fab-icon">🖨</span><span data-i18n="fabPrinter">打印机设置</span></button>
+  <button class="fab-action" data-fab-action="data"><span class="fab-icon">💾</span><span data-i18n="fabData">数据管理</span></button>
+  <button class="fab-main" id="fabMain" title="更多">
+    <span class="fab-icon">⚙️</span>
+    <span class="fab-dot" id="fabDot" style="display:none"></span>
+  </button>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="modal" class="modal-mask">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="modalTitle">—</span>
+      <button id="modalClose" type="button">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<input type="file" id="globalImportFile" accept=".json,application/json" hidden>
+
+<script>
+/* =========================================================
+   I18N 字典
+========================================================= */
+const I18N = {
+  zh: {
+    appTitle: '房租收租管理',
+    tabPreview: '👁 预览', tabExpense: '📤 支出', tabSummary: '📊 总计',
+    room: '房间号', date: '日期',
+    paydayNoneMsg: '🗓 未设置入住日期（可在房间编辑中添加）',
+    paidLine: '✅ 本月已收租 · {0}',
+    todayPayLine: '📢 今天收租（{0}） · 入住日期 {1}',
+    paydayInfo: '🗓 入住日期 {0} · {1} · 距收租还有 {2} 天',
+    everyMonthDay: '每月 {0} 号收租',
+    todayDueBar: '🔔 今日有 {0} 间房应收租：{1}',
+    statusLabel: '本月收租状态（{0}）',
+    badgePaid: '✓ 已收租', badgePending: '待收租', badgeCheckedOut: '已退房', badgeEmptyRoom: '空房',
+    btnUnmarkPaid: '取消收租标记', btnMarkPaid: '标记本月已收租',
+    btnCopyLast: '沿用上月数据', btnHistory: '历史账单',
+    btnCheckout: '🚪 办理退房', btnCheckin: '🏠 办理入住', btnReCheckin: '🏠 重新入住',
+    tagCheckedOut: '已退房',
+    confirmCheckout: '确认办理退房？\n\n退房后本月将只收水电，房租、卫生费、其它将清零并自动标记为已收租。\n\n退房日期：{0}',
+    confirmCheckin: '确认办理入住？\n\n入住日期将设置为今天（{0}），房租等费用将恢复为默认值。',
+    toastCheckedOut: '✓ 已办理退房',
+    toastCheckedIn: '✓ 已办理入住',
+    water: '💧 水费', waterPeople: '用水人数', waterPrice: '水单价（元/人）',
+    elec: '⚡ 电费', elecPrev: '上月度数', elecCur: '本月度数', elecDiff: '本月用量',
+    elecPrice: '电单价（元/度）', elecUnit: '度',
+    elecWarn: '⚠️ 本月度数小于上月度数，请检查是否填反',
+    rent: '🏠 房租费', rentThisMonth: '本月房租',
+    clean: '🧹 卫生费', cleanThisMonth: '本月卫生费',
+    other: '📝 其它', otherNote: '备注（会自动保留到下个月，不修改就一直保留）',
+    otherNotePh: '如：网费、维修费、押金…', otherAmount: '金额',
+    lastPaidDate: '🗓 上月收租日期', lastPaidDateHint: '上个月实际收租日期',
+    roomTotal: '本房间本月合计', allTotal: '全部房间本月总计',
+    rentModalTitle: '{0} · {1}',
+    historyTitle: '历史账单 - {0}', historyEmpty: '暂无历史记录',
+    historyMonth: '月份', historyTotal: '合计', historyPaid: '已收租', historyView: '查看',
+    expTitleAdd: '➕ 添加支出', expTitleEdit: '✎ 编辑支出',
+    expDate: '支出日期', expCat: '支出类别',
+    expNameRequired: '支出事件 / 商品名称（必填）',
+    expNameOptional: '支出事件 / 商品名称（可留空）',
+    expNamePhRequired: '如：维修费、网费',
+    expNamePhOptional: '可不填，留空时显示为「{0}」',
+    expAmount: '支出价格（元）', expAmountPh: '0.00',
+    expAddBtn: '添加支出', expSaveBtn: '保存修改', expCancelBtn: '取消编辑',
+    expListTitle: '支出记录', expMonthAll: '全部月份', expCatAll: '全部类别',
+    expEmpty: '暂无支出记录', expTotalLabel: '支出合计',
+    sumTitle: '📊 年度汇总', sumIncome: '今年总收入', sumExpense: '今年总支出', sumNet: '今年结余',
+    sumBarTitle: '📈 每月收支趋势', sumLegendIncome: '收入', sumLegendExpense: '支出',
+    sumPieTitle: '🥧 支出分类占比（今年）',
+    sumMonthDetail: '每月明细', sumMonthCol: '月份', sumIncomeCol: '总收入', sumExpenseCol: '总支出',
+    catTotal: '{0}总支出', sumNoExpense: '暂无支出', chartTotalExpense: '总支出',
+    addRoom: '新增房间', editRoom: '编辑房间', manageRoomTitle: '管理房间',
+    saveRoomBtn: '保存', cancelRoomBtn: '取消', deleteRoomBtn: '删除房间',
+    btnEdit: '编辑', btnDelete: '删除',
+    confirmDeleteRoomWithRecords: '确定删除房间「{0}」吗？\n该房间共 {1} 个月的收租记录，删除后不可恢复。',
+    toastRoomDeleted: '✓ 已删除房间',
+    roomNameLabel: '房间号', checkinDateLabel: '入住日期（用于每月收租日提醒）',
+    defRent: '默认房租', defClean: '默认卫生费', defWater: '默认水单价',
+    defElec: '默认电单价', defInitElec: '初始电表度数', defPeople: '默认用水人数',
+    noRooms: '还没有房间',
+    settingsData: '💾 数据管理', exportJson: '导出备份(JSON)', exportCsv: '导出明细(CSV)',
+    importJson: '导入备份', clearData: '清空数据',
+    dataHint: '数据保存在本浏览器（localStorage），换设备或清理浏览器缓存会丢失，建议定期导出备份。CSV 文件可用 Excel 打开。',
+    langModalTitle: '选择语言 / เลือกภาษา',
+    fabAddRoom: '新增房间', fabManageRoom: '管理房间', fabUser: '用户管理', fabData: '数据管理',
+    fabTheme: '自定义颜色', fabPrinter: '打印机设置',
+    themeModalTitle: '自定义颜色',
+    themePrimary: '主色调', themeBg: '应用底色',
+    themePreset: '预设颜色', themeCustom: '自定义颜色',
+    themeReset: '恢复默认',
+    themeBgHint: '建议选择浅色底，确保卡片和文字对比清晰',
+    themeHint: '选择后立即生效，下次打开会自动记住。',
+    themeSaved: '✓ 已更新主题色',
+    previewRoomsTitle: '🏠 房间',
+    confirmDelExp: '确定删除这笔支出吗？\n{0}  {1}',
+    alertPickDate: '请选择支出日期',
+    alertOtherName: '选择「其它」类别时，请填写支出事件 / 商品名称',
+    alertAmount: '请填写正确的支出价格',
+    toastSaved: '✓ 已保存', toastExported: '✓ 已导出备份', toastCsvExported: '✓ 已导出 CSV',
+    toastImported: '✓ 导入成功', toastCleared: '已清空数据',
+    toastNoPrev: '没有上月记录', toastCopied: '已沿用上月数据',
+    toastMarked: '✓ 已标记本月收租', toastUnmarked: '已取消收租标记',
+    toastExpAdded: '✓ 已添加支出', toastExpSaved: '✓ 已保存修改',
+    alertRoomEmpty: '房间号不能为空', alertRoomExists: '该房间号已存在',
+    toastRoomAdded: '✓ 房间已添加',
+    mergeTitle: '是否合并导入？\n\n【确定】= 合并（保留现有数据，追加新记录）\n【取消】= 覆盖（先清空现有全部数据）',
+    overwriteConfirm: '确定要覆盖现有全部数据吗？此操作不可恢复！',
+    alertImportFail: '导入失败：{0}', dataFormatError: '文件格式不正确',
+    confirmClear1: '确定清空所有数据吗？此操作不可恢复！',
+    confirmClear2: '再次确认：所有用户、房间记录和支出记录都将被永久删除。',
+    saveFail: '保存失败：{0}', readFail: '读取数据失败',
+    catElec: '电费', catWater: '水费', catClean: '卫生费', catGarbage: '垃圾费', catOther: '其它',
+    totalLabel: '合计',
+    toastLangChanged: '✓ 语言已切换',
+    pvReceivable: '本月应收', pvReceived: '已收', pvPending: '待收',
+    pvMarkAll: '✓ 一键全部标记已收',
+    pvNoRooms: '还没有房间',
+    pvOverdue: '逾期 {0} 天', pvToday: '📢 今天收租', pvUpcoming: '距收租 {0} 天',
+    pvEmptyAmount: '未填写', pvEmptyRoom: '空房',
+    confirmMarkAll: '确定将 {0} 间房全部标记为已收租吗？',
+    toastMarkedAll: '✓ 已将 {0} 间房标记为已收租',
+    toastNoPending: '没有待收租房间',
+    settingsUsers: '👤 用户管理',
+    usersHint: '每个用户的房间、收租记录和支出完全独立，互不影响。',
+    addUser: '+ 新增用户',
+    btnSwitchUser: '切换', btnRenameUser: '重命名', btnCurrent: '当前',
+    btnLastUsed: '上次使用',
+    userSwitchTitle: '切换用户',
+    startupUserTitle: '选择用户进入',
+    startupUserHint: '请选择要操作的用户，进入后会直接展示预览页。',
+    defaultUserName: '默认用户',
+    promptUserName: '请输入用户名（如：房东A、账户1）',
+    promptNewUserName: '请输入新用户名',
+    alertUserNameEmpty: '用户名不能为空',
+    alertUserNameExists: '该用户名已存在',
+    alertLastUser: '至少保留一个用户，无法删除',
+    confirmDeleteUser: '确定删除用户「{0}」吗？\n该用户的全部房间、收租记录和支出数据都将被永久删除，此操作不可恢复。',
+    toastUserSwitched: '✓ 已切换到「{0}」',
+    toastUserAdded: '✓ 已新增用户「{0}」',
+    toastUserRenamed: '✓ 已重命名',
+    toastUserDeleted: '✓ 已删除用户',
+    confirmImportAllUsers: '检测到这是包含多个用户的完整备份。\n\n确定要覆盖当前所有用户及其数据吗？此操作不可恢复！',
+    upcomingTitle: '🔔 临近收租提醒',
+    upcomingHint: '以下房间临近或已到收租日，记得提醒收租哦！',
+    upcomingToday: '今天', upcomingInDays: '还有 {0} 天',
+    upcomingKnow: '知道了',
+    notifTitle: '🔔 通知设置',
+    notifStatusLabel: '通知权限',
+    notifGranted: '✓ 已开启', notifDenied: '已拒绝', notifDefault: '未开启', notifUnsupported: '不支持',
+    notifRequestBtn: '🔔 开启通知权限', notifTestBtn: '发送测试通知',
+    notifEnabledToast: '✓ 已开启通知',
+    notifDeniedToast: '通知权限被拒绝，请在浏览器设置中手动开启',
+    notifUnsupportedToast: '当前浏览器不支持通知',
+    notifTestTitle: '🔔 测试通知',
+    notifTestBody: '通知功能正常，临近收租时会在这里提醒你',
+    notifHint: '开启后，只要应用在后台，临近收租日时也会在系统通知栏提醒你。',
+    expModalDeleteBtn: '删除',
+    /* 打印相关 */
+    printBtn: '打印', printOk: '✓ 已发送打印指令',
+    printFail: '打印失败，请检查蓝牙连接',
+    printNotConnected: '请先设置打印机蓝牙地址',
+    printReconnecting: '正在连接打印机…',
+    btMacLabel: '打印机蓝牙地址',
+    btMacPlaceholder: '例如 10:23:81:8E:FD:65',
+    btMacHint: '在手机蓝牙设置中找到打印机的 MAC 地址（Android），或使用 LightBlue 等工具查看。iOS 上请填系统分配的设备 UUID。',
+    btMacSaved: '✓ 已保存蓝牙地址',
+    btMacEmpty: '请输入蓝牙地址',
+    printerTitle: '打印机设置',
+    printerTestBtn: '打印测试页'
+  },
+  th: {
+    appTitle: 'ระบบจัดการค่าเช่า',
+    tabPreview: '👁 ภาพรวม', tabExpense: '📤 รายจ่าย', tabSummary: '📊 สรุป',
+    room: 'ห้องพัก', date: 'วันที่',
+    paydayNoneMsg: '🗓 ยังไม่ได้ตั้งวันที่เข้าอยู่ (ตั้งได้ในการแก้ไขห้อง)',
+    paidLine: '✅ เก็บค่าเช่าเดือนนี้แล้ว · {0}',
+    todayPayLine: '📢 วันนี้เก็บค่าเช่า（{0}） · วันที่เข้าอยู่ {1}',
+    paydayInfo: '🗓 วันที่เข้าอยู่ {0} · {1} · อีก {2} วันถึงกำหนด',
+    everyMonthDay: 'เก็บทุกวันที่ {0}',
+    todayDueBar: '🔔 วันนี้มี {0} ห้องต้องเก็บค่าเช่า: {1}',
+    statusLabel: 'สถานะการเก็บค่าเช่าเดือนนี้ ({0})',
+    badgePaid: '✓ เก็บแล้ว', badgePending: 'รอเก็บ', badgeCheckedOut: 'ย้ายออกแล้ว', badgeEmptyRoom: 'ห้องว่าง',
+    btnUnmarkPaid: 'ยกเลิกเครื่องหมายเก็บแล้ว', btnMarkPaid: 'ทำเครื่องหมายว่าเก็บแล้ว',
+    btnCopyLast: 'ใช้ข้อมูลเดือนก่อน', btnHistory: 'ประวัติบิล',
+    btnCheckout: '🚪 ย้ายออก', btnCheckin: '🏠 ย้ายเข้า', btnReCheckin: '🏠 ย้ายเข้าใหม่',
+    tagCheckedOut: 'ย้ายออกแล้ว',
+    confirmCheckout: 'ยืนยันการย้ายออก?\n\nหลังจากย้ายออก เดือนนี้จะเก็บเฉพาะค่าน้ำค่าไฟ ค่าเช่า/ค่าทำความสะอาด/อื่นๆ จะเป็น 0 และทำเครื่องหมายเก็บแล้วอัตโนมัติ\n\nวันที่ย้ายออก: {0}',
+    confirmCheckin: 'ยืนยันการย้ายเข้า?\n\nวันที่เข้าอยู่จะถูกตั้งเป็นวันนี้ ({0}) และค่าเช่าจะกลับเป็นค่าเริ่มต้น',
+    toastCheckedOut: '✓ ย้ายออกแล้ว',
+    toastCheckedIn: '✓ ย้ายเข้าแล้ว',
+    water: '💧 ค่าน้ำ', waterPeople: 'จำนวนผู้ใช้น้ำ', waterPrice: 'ราคาต่อหน่วยน้ำ (บาท/คน)',
+    elec: '⚡ ค่าไฟ', elecPrev: 'เลขมิเตอร์เดือนก่อน', elecCur: 'เลขมิเตอร์เดือนนี้',
+    elecDiff: 'ใช้ไปเดือนนี้', elecPrice: 'ราคาต่อหน่วยไฟ (บาท/หน่วย)', elecUnit: 'หน่วย',
+    elecWarn: '⚠️ เลขมิเตอร์เดือนนี้น้อยกว่าเดือนก่อน กรุณาตรวจสอบว่ากรอกสลับหรือไม่',
+    rent: '🏠 ค่าเช่า', rentThisMonth: 'ค่าเช่าเดือนนี้',
+    clean: '🧹 ค่าทำความสะอาด', cleanThisMonth: 'ค่าทำความสะอาดเดือนนี้',
+    other: '📝 อื่นๆ', otherNote: 'หมายเหตุ (จะถูกเก็บไว้เดือนถัดไปโดยอัตโนมัติ ถ้าไม่แก้จะคงอยู่)',
+    otherNotePh: 'เช่น ค่าอินเทอร์เน็ต, ค่าซ่อม, เงินประกัน…', otherAmount: 'จำนวนเงิน',
+    lastPaidDate: '🗓 วันที่เก็บค่าเช่าเดือนก่อน', lastPaidDateHint: 'วันที่เก็บค่าเช่าจริงเดือนก่อน',
+    roomTotal: 'รวมห้องนี้เดือนนี้', allTotal: 'รวมทุกห้องเดือนนี้',
+    rentModalTitle: '{0} · {1}',
+    historyTitle: 'ประวัติบิล - {0}', historyEmpty: 'ยังไม่มีประวัติ',
+    historyMonth: 'เดือน', historyTotal: 'รวม', historyPaid: 'เก็บแล้ว', historyView: 'ดู',
+    expTitleAdd: '➕ เพิ่มรายจ่าย', expTitleEdit: '✎ แก้ไขรายจ่าย',
+    expDate: 'วันที่จ่าย', expCat: 'ประเภทรายจ่าย',
+    expNameRequired: 'รายการ / ชื่อสินค้า (จำเป็น)',
+    expNameOptional: 'รายการ / ชื่อสินค้า (ไม่บังคับ)',
+    expNamePhRequired: 'เช่น ค่าซ่อม, ค่าอินเทอร์เน็ต',
+    expNamePhOptional: 'ไม่บังคับ ถ้าว่างจะแสดงเป็น "{0}"',
+    expAmount: 'จำนวนเงิน (บาท)', expAmountPh: '0.00',
+    expAddBtn: 'เพิ่มรายจ่าย', expSaveBtn: 'บันทึกการแก้ไข', expCancelBtn: 'ยกเลิกการแก้ไข',
+    expListTitle: 'รายการรายจ่าย', expMonthAll: 'ทุกเดือน', expCatAll: 'ทุกประเภท',
+    expEmpty: 'ยังไม่มีรายการรายจ่าย', expTotalLabel: 'รวมรายจ่าย',
+    sumTitle: '📊 สรุปประจำปี', sumIncome: 'รายรับรวมปีนี้', sumExpense: 'รายจ่ายรวมปีนี้', sumNet: 'คงเหลือปีนี้',
+    sumBarTitle: '📈 แนวโน้มรายรับ-รายจ่ายรายเดือน', sumLegendIncome: 'รายรับ', sumLegendExpense: 'รายจ่าย',
+    sumPieTitle: '🥧 สัดส่วนประเภทรายจ่าย (ปีนี้)',
+    sumMonthDetail: 'รายละเอียดรายเดือน', sumMonthCol: 'เดือน', sumIncomeCol: 'รายรับรวม', sumExpenseCol: 'รายจ่ายรวม',
+    catTotal: '{0}รวม', sumNoExpense: 'ไม่มีรายจ่าย', chartTotalExpense: 'รวมรายจ่าย',
+    addRoom: 'เพิ่มห้อง', editRoom: 'แก้ไขห้อง', manageRoomTitle: 'จัดการห้อง',
+    saveRoomBtn: 'บันทึก', cancelRoomBtn: 'ยกเลิก', deleteRoomBtn: 'ลบห้อง',
+    btnEdit: 'แก้ไข', btnDelete: 'ลบ',
+    confirmDeleteRoomWithRecords: 'ยืนยันการลบห้อง "{0}"?\nห้องนี้มีบันทึก {1} เดือน การลบไม่สามารถกู้คืนได้',
+    toastRoomDeleted: '✓ ลบห้องแล้ว',
+    roomNameLabel: 'ห้องพัก', checkinDateLabel: 'วันที่เข้าอยู่ (ใช้แจ้งเตือนวันเก็บค่าเช่า)',
+    defRent: 'ค่าเช่าเริ่มต้น', defClean: 'ค่าทำความสะอาดเริ่มต้น', defWater: 'ราคาน้ำเริ่มต้น',
+    defElec: 'ราคาไฟเริ่มต้น', defInitElec: 'เลขมิเตอร์ไฟเริ่มต้น', defPeople: 'จำนวนผู้ใช้น้ำเริ่มต้น',
+    noRooms: 'ยังไม่มีห้อง',
+    settingsData: '💾 จัดการข้อมูล', exportJson: 'ส่งออกข้อมูลสำรอง (JSON)', exportCsv: 'ส่งออกรายละเอียด (CSV)',
+    importJson: 'นำเข้าข้อมูลสำรอง', clearData: 'ล้างข้อมูล',
+    dataHint: 'ข้อมูลถูกเก็บในเบราว์เซอร์นี้ (localStorage) การเปลี่ยนเครื่องหรือล้างแคชจะทำให้ข้อมูลหาย แนะนำให้ส่งออกข้อมูลสำรองเป็นประจำ',
+    langModalTitle: 'เลือกภาษา / 选择语言',
+    fabAddRoom: 'เพิ่มห้อง', fabManageRoom: 'จัดการห้อง', fabUser: 'จัดการผู้ใช้', fabData: 'จัดการข้อมูล',
+    fabTheme: 'สีกำหนดเอง', fabPrinter: 'ตั้งค่าเครื่องพิมพ์',
+    themeModalTitle: 'สีกำหนดเอง',
+    themePrimary: 'สีหลัก', themeBg: 'สีพื้นหลัง',
+    themePreset: 'สีสำเร็จรูป', themeCustom: 'สีกำหนดเอง',
+    themeReset: 'คืนค่าเริ่มต้น',
+    themeBgHint: 'แนะนำให้เลือกสีพื้นหลังอ่อน เพื่อให้การ์ดและตัวอักษรคมชัด',
+    themeHint: 'เลือกแล้วจะมีผลทันที ครั้งหน้าที่เปิดจะจำไว้',
+    themeSaved: '✓ อัปเดตสีธีมแล้ว',
+    previewRoomsTitle: '🏠 ห้องพัก',
+    confirmDelExp: 'ยืนยันการลบรายจ่ายนี้?\n{0}  {1}',
+    alertPickDate: 'กรุณาเลือกวันที่จ่าย',
+    alertOtherName: 'เมื่อเลือกหมวด "อื่นๆ" กรุณากรอกรายการ / ชื่อสินค้า',
+    alertAmount: 'กรุณากรอกจำนวนเงินให้ถูกต้อง',
+    toastSaved: '✓ บันทึกแล้ว', toastExported: '✓ ส่งออกข้อมูลสำรองแล้ว', toastCsvExported: '✓ ส่งออก CSV แล้ว',
+    toastImported: '✓ นำเข้าสำเร็จ', toastCleared: 'ล้างข้อมูลแล้ว',
+    toastNoPrev: 'ไม่มีข้อมูลเดือนก่อน', toastCopied: 'ใช้ข้อมูลเดือนก่อนแล้ว',
+    toastMarked: '✓ ทำเครื่องหมายว่าเก็บแล้ว', toastUnmarked: 'ยกเลิกเครื่องหมายแล้ว',
+    toastExpAdded: '✓ เพิ่มรายจ่ายแล้ว', toastExpSaved: '✓ บันทึกการแก้ไขแล้ว',
+    alertRoomEmpty: 'เลขห้องห้ามว่าง', alertRoomExists: 'เลขห้องนี้มีอยู่แล้ว',
+    toastRoomAdded: '✓ เพิ่มห้องแล้ว',
+    mergeTitle: 'นำเข้าแบบรวมข้อมูล?\n\n【ตกลง】= รวม (เก็บข้อมูลเดิม เพิ่มรายการใหม่)\n【ยกเลิก】= เขียนทับ (ล้างข้อมูลเดิมทั้งหมดก่อน)',
+    overwriteConfirm: 'ยืนยันเขียนทับข้อมูลทั้งหมด? ไม่สามารถกู้คืนได้!',
+    alertImportFail: 'นำเข้าไม่สำเร็จ: {0}', dataFormatError: 'รูปแบบไฟล์ไม่ถูกต้อง',
+    confirmClear1: 'ยืนยันล้างข้อมูลทั้งหมด? ไม่สามารถกู้คืนได้!',
+    confirmClear2: 'ยืนยันอีกครั้ง: ผู้ใช้ ห้อง และรายจ่ายทั้งหมดจะถูกลบถาวร',
+    saveFail: 'บันทึกไม่สำเร็จ: {0}', readFail: 'อ่านข้อมูลไม่สำเร็จ',
+    catElec: 'ค่าไฟ', catWater: 'ค่าน้ำ', catClean: 'ค่าทำความสะอาด', catGarbage: 'ค่าเก็บขยะ', catOther: 'อื่นๆ',
+    totalLabel: 'รวม',
+    toastLangChanged: '✓ เปลี่ยนภาษาแล้ว',
+    pvReceivable: 'ยอดที่ควรเก็บเดือนนี้', pvReceived: 'เก็บแล้ว', pvPending: 'รอเก็บ',
+    pvMarkAll: '✓ ทำเครื่องหมายเก็บทั้งหมด',
+    pvNoRooms: 'ยังไม่มีห้อง',
+    pvOverdue: 'เกินกำหนด {0} วัน', pvToday: '📢 วันนี้เก็บ', pvUpcoming: 'อีก {0} วัน',
+    pvEmptyAmount: 'ยังไม่กรอก', pvEmptyRoom: 'ห้องว่าง',
+    confirmMarkAll: 'ยืนยันทำเครื่องหมายเก็บค่าเช่าทั้ง {0} ห้องหรือไม่?',
+    toastMarkedAll: '✓ ทำเครื่องหมาย {0} ห้องแล้ว',
+    toastNoPending: 'ไม่มีห้องที่รอเก็บ',
+    settingsUsers: '👤 จัดการผู้ใช้',
+    usersHint: 'แต่ละผู้ใช้มีห้อง บันทึกค่าเช่า และรายจ่ายแยกจากกันโดยสมบูรณ์',
+    addUser: '+ เพิ่มผู้ใช้',
+    btnSwitchUser: 'สลับ', btnRenameUser: 'เปลี่ยนชื่อ', btnCurrent: 'ปัจจุบัน',
+    btnLastUsed: 'ใช้ล่าสุด',
+    userSwitchTitle: 'สลับผู้ใช้',
+    startupUserTitle: 'เลือกผู้ใช้เพื่อเข้า',
+    startupUserHint: 'กรุณาเลือกผู้ใช้ที่ต้องการ เมื่อเข้าแล้วจะแสดงหน้าภาพรวมก่อน',
+    defaultUserName: 'ผู้ใช้เริ่มต้น',
+    promptUserName: 'กรุณากรอกชื่อผู้ใช้ (เช่น เจ้าของ A, บัญชี 1)',
+    promptNewUserName: 'กรุณากรอกชื่อผู้ใช้ใหม่',
+    alertUserNameEmpty: 'ชื่อผู้ใช้ห้ามว่าง',
+    alertUserNameExists: 'ชื่อผู้ใช้นี้มีอยู่แล้ว',
+    alertLastUser: 'ต้องมีผู้ใช้อย่างน้อยหนึ่งคน ไม่สามารถลบได้',
+    confirmDeleteUser: 'ยืนยันการลบผู้ใช้ "{0}"?\nห้อง บันทึกค่าเช่า และรายจ่ายทั้งหมดของผู้ใช้นี้จะถูกลบถาวร ไม่สามารถกู้คืนได้',
+    toastUserSwitched: '✓ สลับเป็น "{0}" แล้ว',
+    toastUserAdded: '✓ เพิ่มผู้ใช้ "{0}" แล้ว',
+    toastUserRenamed: '✓ เปลี่ยนชื่อแล้ว',
+    toastUserDeleted: '✓ ลบผู้ใช้แล้ว',
+    confirmImportAllUsers: 'ตรวจพบว่าเป็นข้อมูลสำรองแบบหลายผู้ใช้\n\nยืนยันเขียนทับผู้ใช้และข้อมูลทั้งหมดในปัจจุบันหรือไม่? ไม่สามารถกู้คืนได้!',
+    upcomingTitle: '🔔 เตือนใกล้ถึงวันเก็บค่าเช่า',
+    upcomingHint: 'ห้องต่อไปนี้ใกล้หรือถึงวันเก็บค่าเช่าแล้ว อย่าลืมแจ้งเตือนเก็บค่าเช่า',
+    upcomingToday: 'วันนี้', upcomingInDays: 'อีก {0} วัน',
+    upcomingKnow: 'รับทราบ',
+    notifTitle: '🔔 ตั้งค่าการแจ้งเตือน',
+    notifStatusLabel: 'สิทธิ์การแจ้งเตือน',
+    notifGranted: '✓ เปิดแล้ว', notifDenied: 'ถูกปฏิเสธ', notifDefault: 'ยังไม่เปิด', notifUnsupported: 'ไม่รองรับ',
+    notifRequestBtn: '🔔 เปิดสิทธิ์การแจ้งเตือน', notifTestBtn: 'ส่งการแจ้งเตือนทดสอบ',
+    notifEnabledToast: '✓ เปิดการแจ้งเตือนแล้ว',
+    notifDeniedToast: 'การแจ้งเตือนถูกปฏิเสธ กรุณาเปิดในการตั้งค่าเบราว์เซอร์',
+    notifUnsupportedToast: 'เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน',
+    notifTestTitle: '🔔 ทดสอบการแจ้งเตือน',
+    notifTestBody: 'การแจ้งเตือนทำงานปกติ จะเตือนที่นี่เมื่อใกล้ถึงวันเก็บค่าเช่า',
+    notifHint: 'เมื่อเปิดแล้ว แม้แอปอยู่ในพื้นหลัง จะแจ้งเตือนในแถบแจ้งเตือนของระบบเมื่อใกล้ถึงวันเก็บค่าเช่า',
+    expModalDeleteBtn: 'ลบ',
+    printBtn: 'พิมพ์', printOk: '✓ ส่งคำสั่งพิมพ์แล้ว',
+    printFail: 'พิมพ์ไม่สำเร็จ ตรวจสอบการเชื่อมต่อบลูทูธ',
+    printNotConnected: 'กรุณาตั้งค่าที่อยู่บลูทูธของเครื่องพิมพ์ก่อน',
+    printReconnecting: 'กำลังเชื่อมต่อเครื่องพิมพ์…',
+    btMacLabel: 'ที่อยู่บลูทูธของเครื่องพิมพ์',
+    btMacPlaceholder: 'เช่น 10:23:81:8E:FD:65',
+    btMacHint: 'หา MAC address ของเครื่องพิมพ์ในการตั้งค่าบลูทูธ (Android) หรือใช้เครื่องมือเช่น LightBlue (iOS ให้ใช้ UUID)',
+    btMacSaved: '✓ บันทึกที่อยู่บลูทูธแล้ว',
+    btMacEmpty: 'กรุณากรอกที่อยู่บลูทูธ',
+    printerTitle: 'ตั้งค่าเครื่องพิมพ์',
+    printerTestBtn: 'พิมพ์หน้าทดสอบ'
+  }
+};
+
+/* =========================================================
+   主题色
+========================================================= */
+const THEME_KEY = 'rent_manager_theme';
+const THEME_PRESETS = [
+  { name: '蓝', color: '#2563eb', dark: '#1d4ed8' },
+  { name: '绿', color: '#059669', dark: '#047857' },
+  { name: '青', color: '#0891b2', dark: '#0e7490' },
+  { name: '紫', color: '#7c3aed', dark: '#6d28d9' },
+  { name: '粉', color: '#db2777', dark: '#be185d' },
+  { name: '红', color: '#dc2626', dark: '#b91c1c' },
+  { name: '橙', color: '#ea580c', dark: '#c2410c' },
+  { name: '深蓝', color: '#1e40af', dark: '#1e3a8a' }
+];
+const BG_PRESETS = [
+  { name: '默认', color: '#f1f5f9' }, { name: '更浅', color: '#f8fafc' },
+  { name: '暖白', color: '#faf8f5' }, { name: '淡蓝', color: '#eff6ff' },
+  { name: '淡绿', color: '#f0fdf4' }, { name: '淡黄', color: '#fefce8' },
+  { name: '淡紫', color: '#faf5ff' }, { name: '淡粉', color: '#fdf2f8' }
+];
+const DEFAULT_THEME = { primary: '#2563eb', dark: '#1d4ed8', bg: '#f1f5f9' };
+const UPCOMING_POPUP_KEY = 'rent_last_upcoming_popup';
+const BT_MAC_KEY = 'rent_bt_mac';
+
+function darkenHex(hex, factor = 0.82){
+  hex = String(hex || '').replace('#','');
+  if (hex.length !== 6) return '#1d4ed8';
+  const r = Math.round(parseInt(hex.substring(0,2), 16) * factor);
+  const g = Math.round(parseInt(hex.substring(2,4), 16) * factor);
+  const b = Math.round(parseInt(hex.substring(4,6), 16) * factor);
+  return '#' + [r,g,b].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+function getSavedTheme(){
+  try{
+    const s = JSON.parse(localStorage.getItem(THEME_KEY) || 'null');
+    if (s && s.primary) return { primary: s.primary, dark: s.dark || darkenHex(s.primary), bg: s.bg || DEFAULT_THEME.bg };
+  }catch(e){}
+  return { ...DEFAULT_THEME };
+}
+
+function applyTheme(primary, dark, bg){
+  dark = dark || darkenHex(primary);
+  bg = bg || DEFAULT_THEME.bg;
+  document.documentElement.style.setProperty('--blue', primary);
+  document.documentElement.style.setProperty('--blue-d', dark);
+  document.documentElement.style.setProperty('--bg', bg);
+  try { localStorage.setItem(THEME_KEY, JSON.stringify({ primary, dark, bg })); } catch(e){}
+}
+
+function updateTheme(partial){
+  const cur = getSavedTheme();
+  const next = { ...cur };
+  if ('primary' in partial) { next.primary = partial.primary; next.dark = partial.dark || darkenHex(partial.primary); }
+  if ('bg' in partial) next.bg = partial.bg;
+  applyTheme(next.primary, next.dark, next.bg);
+}
+
+/* =========================================================
+   语言与工具
+========================================================= */
+let LANG = localStorage.getItem('rent_manager_lang') || 'zh';
+
+function t(key, ...args){
+  const dict = I18N[LANG] || I18N.zh;
+  let s = dict[key] ?? I18N.zh[key] ?? key;
+  args.forEach((a, i) => { s = s.split('{' + i + '}').join(a); });
+  return s;
+}
+
+const DB_KEY = 'rent_manager_v1';
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const money = n => (LANG === 'th' ? '฿' : '¥') + (Math.round((n + Number.EPSILON) * 100) / 100).toFixed(2);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2,'0');
+const curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth()+1); };
+const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
+const monthLabel = m => { const [y, mo] = m.split('-'); return LANG === 'th' ? (+mo) + '/' + y : y + '年' + (+mo) + '月'; };
+const yearLabel = y => LANG === 'zh' ? y + ' 年' : String(y);
+
+const FIXED_CATS = ['电费','水费','卫生费','垃圾费'];
+const CATS = ['电费','水费','卫生费','垃圾费','其它'];
+const CAT_KEY = { '电费':'catElec', '水费':'catWater', '卫生费':'catClean', '垃圾费':'catGarbage', '其它':'catOther' };
+const catLabel = c => t(CAT_KEY[c] || 'catOther');
+const CAT_COLORS = { '电费':'#f59e0b', '水费':'#06b6d4', '卫生费':'#10b981', '垃圾费':'#f97316', '其它':'#94a3b8' };
+
+/* =========================================================
+   数据层
+========================================================= */
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(raw){
+      let d = JSON.parse(raw);
+      if(!Array.isArray(d.users)){
+        const oldRooms = Array.isArray(d.rooms) ? d.rooms : [];
+        const oldExpenses = Array.isArray(d.expenses) ? d.expenses : [];
+        const oldMeta = (d.meta && typeof d.meta === 'object') ? d.meta : { lastExport: 0 };
+        const defaultUser = { id: uid(), name: t('defaultUserName'), rooms: oldRooms, expenses: oldExpenses };
+        d = { users: [defaultUser], currentUserId: defaultUser.id, meta: oldMeta };
+        try { localStorage.setItem(DB_KEY, JSON.stringify(d)); } catch(e){}
+      }
+      if(!Array.isArray(d.users) || d.users.length === 0){
+        const nu = { id: uid(), name: t('defaultUserName'), rooms: [], expenses: [] };
+        d.users = [nu]; d.currentUserId = nu.id;
+      }
+      if(!d.users.find(u => u.id === d.currentUserId)) d.currentUserId = d.users[0].id;
+      d.users.forEach(u => {
+        if(!u.id) u.id = uid();
+        if(!u.name) u.name = t('defaultUserName');
+        if(!Array.isArray(u.rooms)) u.rooms = [];
+        if(!Array.isArray(u.expenses)) u.expenses = [];
+        u.rooms.forEach(r => {
+          if(!r.records || typeof r.records !== 'object') r.records = {};
+          if(r.checkinDate == null) r.checkinDate = '';
+          if(r.defaultPeople == null) r.defaultPeople = '';
+          if(r.initElec == null) r.initElec = '';
+          if(r.checkoutDate == null) r.checkoutDate = '';
+          if(r.checkoutMonth == null) r.checkoutMonth = '';
+        });
+      });
+      if(!d.meta || typeof d.meta !== 'object') d.meta = { lastExport: 0 };
+      const cu = d.users.find(u => u.id === d.currentUserId);
+      d.rooms = cu.rooms; d.expenses = cu.expenses;
+      return d;
+    }
+  }catch(e){ console.warn(t('readFail'), e); }
+  const nu = { id: uid(), name: t('defaultUserName'), rooms: [], expenses: [] };
+  return { users: [nu], currentUserId: nu.id, meta: { lastExport: 0 }, rooms: nu.rooms, expenses: nu.expenses };
+}
+
+let db = loadDB();
+let ui = {
+  tab: 'preview', month: curMonth(), expMonthFilter: curMonth(),
+  expCatFilter: 'all', year: new Date().getFullYear(),
+  editingRoomModalId: null, editingExpenseModalId: null, modalRoomId: null
+};
+
+let startupUserSelecting = false;
+let saveTimer = null;
+
+function saveDB(silent){
+  try{
+    const cu = db.users.find(u => u.id === db.currentUserId);
+    if(cu){ cu.rooms = db.rooms; cu.expenses = db.expenses; }
+    const toSave = { users: db.users, currentUserId: db.currentUserId, meta: db.meta };
+    localStorage.setItem(DB_KEY, JSON.stringify(toSave));
+  }catch(e){ alert(t('saveFail', e.message)); return; }
+  if(!silent){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => toast(t('toastSaved')), 700);
+  }
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function openModal(title, html){
+  const modal = document.getElementById('modal');
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = html;
+  modal.classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(){
+  if (startupUserSelecting) return;
+  const hadRent = !!ui.modalRoomId;
+  ui.modalRoomId = null;
+  ui.editingExpenseModalId = null;
+  document.getElementById('modal').classList.remove('show');
+  document.getElementById('modalClose').style.display = '';
+  document.body.style.overflow = '';
+  if (hadRent) renderPreview();
+}
+
+function getPrevRecord(room, month){
+  const keys = Object.keys(room.records || {}).filter(k => k < month).sort();
+  return keys.length ? room.records[keys[keys.length - 1]] : null;
+}
+
+function ensureRecord(room, month){
+  if(!room.records) room.records = {};
+  if(!room.records[month]){
+    const p = getPrevRecord(room, month);
+    room.records[month] = {
+      waterPeople: p ? (p.waterPeople ?? '') : (room.defaultPeople ?? ''),
+      waterPrice: p ? (p.waterPrice ?? '') : (room.waterPrice ?? ''),
+      elecPrev: p ? (p.elecCur ?? '') : (room.initElec ?? ''),
+      elecCur: '',
+      elecPrice: p ? (p.elecPrice ?? '') : (room.elecPrice ?? ''),
+      rent: p ? (p.rent ?? '') : (room.rent ?? ''),
+      cleanFee: p ? (p.cleanFee ?? '') : (room.cleanFee ?? ''),
+      other: p ? (p.other ?? '') : '',
+      otherText: p ? (p.otherText ?? '') : '',
+      lastPaidDate: p ? (p.lastPaidDate ?? '') : '',
+      paid: false,
+      checkedOut: false,
+      updated: Date.now()
+    };
+  }
+  if(room.records[month].checkedOut === undefined) room.records[month].checkedOut = false;
+  return room.records[month];
+}
+
+function calcRec(rec){
+  const water = num(rec.waterPeople) * num(rec.waterPrice);
+  const hasCur = rec.elecCur !== '' && rec.elecCur != null;
+  const diff = hasCur ? num(rec.elecCur) - num(rec.elecPrev) : 0;
+  const elec = diff * num(rec.elecPrice);
+  const rent = num(rec.rent);
+  const clean = num(rec.cleanFee);
+  const other = num(rec.other);
+  return { water, diff, hasCur, elec, rent, clean, other, total: water + elec + rent + clean + other };
+}
+
+function payInfo(room){
+  if(!room.checkinDate) return { type: 'none' };
+  const day = parseInt(String(room.checkinDate).slice(8,10), 10) || 1;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const lastDayThis = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const dThis = Math.min(day, lastDayThis);
+  const thisPay = new Date(today.getFullYear(), today.getMonth(), dThis);
+  if(thisPay.getTime() === today.getTime()) return { type: 'today', day, date: thisPay };
+  if(thisPay > today) return { type: 'upcoming', day, date: thisPay, days: Math.round((thisPay - today) / 86400000) };
+  const ny = today.getFullYear(), nm = today.getMonth() + 1;
+  const lastDayNext = new Date(ny, nm + 1, 0).getDate();
+  const dNext = Math.min(day, lastDayNext);
+  const target = new Date(ny, nm, dNext);
+  return { type: 'upcoming', day, date: target, days: Math.round((target - today) / 86400000) };
+}
+
+function paydayStatusThisMonth(room){
+  if(!room.checkinDate) return { status: 'none' };
+  const day = parseInt(String(room.checkinDate).slice(8,10), 10) || 1;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const lastDayThis = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const dThis = Math.min(day, lastDayThis);
+  const thisPay = new Date(today.getFullYear(), today.getMonth(), dThis);
+  if(thisPay.getTime() === today.getTime()) return { status: 'today', day };
+  if(thisPay > today) return { status: 'upcoming', day, days: Math.round((thisPay - today) / 86400000) };
+  return { status: 'overdue', day, days: Math.round((today - thisPay) / 86400000) };
+}
+
+/* =========================================================
+   启动用户选择
+========================================================= */
+function openStartupUserModal(){
+  startupUserSelecting = true;
+  document.getElementById('modalClose').style.display = 'none';
+  const html = `
+    <p class="hint" style="margin-top:0;margin-bottom:10px">${t('startupUserHint')}</p>
+    <div class="user-switch-list">
+      ${db.users.map(u => {
+        const isCur = u.id === db.currentUserId;
+        return `<div class="user-switch-item ${isCur ? 'current' : ''}" data-startup-pick-user="${u.id}">
+          <span class="name">${esc(u.name)}</span>
+          ${isCur ? `<span class="badge">${t('btnLastUsed')}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+  openModal(t('startupUserTitle'), html);
+}
+
+function pickStartupUser(userId){
+  const target = db.users.find(u => u.id === userId);
+  if(!target) return;
+  saveDB(true);
+  db.currentUserId = userId;
+  db.rooms = target.rooms;
+  db.expenses = target.expenses;
+  ui.month = curMonth();
+  ui.editingRoomModalId = null;
+  ui.editingExpenseModalId = null;
+  ui.modalRoomId = null;
+  saveDB(true);
+  startupUserSelecting = false;
+  document.getElementById('modal').classList.remove('show');
+  document.getElementById('modalClose').style.display = '';
+  document.body.style.overflow = '';
+  renderAll();
+  updateTopUserLabel();
+  switchTab('preview');
+  toast(t('toastUserSwitched', target.name));
+}
+
+/* =========================================================
+   用户管理
+========================================================= */
+function getCurrentUser(){ return db.users.find(u => u.id === db.currentUserId) || db.users[0]; }
+
+function switchUser(userId){
+  const target = db.users.find(u => u.id === userId);
+  if(!target) return;
+  if(userId === db.currentUserId) return;
+  saveDB(true);
+  db.currentUserId = userId;
+  db.rooms = target.rooms;
+  db.expenses = target.expenses;
+  ui.month = curMonth();
+  ui.editingRoomModalId = null;
+  ui.editingExpenseModalId = null;
+  ui.modalRoomId = null;
+  saveDB(true);
+  renderUserListInModal();
+  updateTopUserLabel();
+  renderAll();
+  toast(t('toastUserSwitched', target.name));
+}
+
+function addUser(){
+  const name = prompt(t('promptUserName'));
+  if(name === null) return;
+  const n = name.trim();
+  if(!n) return alert(t('alertUserNameEmpty'));
+  if(db.users.some(u => u.name.trim() === n)) return alert(t('alertUserNameExists'));
+  const nu = { id: uid(), name: n, rooms: [], expenses: [] };
+  db.users.push(nu);
+  saveDB();
+  renderUserListInModal();
+  updateTopUserLabel();
+  toast(t('toastUserAdded', n));
+}
+
+function renameUser(userId){
+  const u = db.users.find(x => x.id === userId);
+  if(!u) return;
+  const name = prompt(t('promptNewUserName'), u.name);
+  if(name === null) return;
+  const n = name.trim();
+  if(!n) return alert(t('alertUserNameEmpty'));
+  if(db.users.some(x => x.id !== userId && x.name.trim() === n)) return alert(t('alertUserNameExists'));
+  u.name = n;
+  saveDB();
+  renderUserListInModal();
+  updateTopUserLabel();
+  toast(t('toastUserRenamed'));
+}
+
+function deleteUser(userId){
+  if(db.users.length <= 1) return alert(t('alertLastUser'));
+  const u = db.users.find(x => x.id === userId);
+  if(!u) return;
+  if(!confirm(t('confirmDeleteUser', u.name))) return;
+  db.users = db.users.filter(x => x.id !== userId);
+  if(db.currentUserId === userId){
+    const next = db.users[0];
+    db.currentUserId = next.id;
+    db.rooms = next.rooms;
+    db.expenses = next.expenses;
+    ui.editingRoomModalId = null;
+    ui.editingExpenseModalId = null;
+    ui.modalRoomId = null;
+  }
+  saveDB();
+  renderUserListInModal();
+  updateTopUserLabel();
+  renderAll();
+  toast(t('toastUserDeleted'));
+}
+
+function updateTopUserLabel(){
+  const u = getCurrentUser();
+  const el = document.getElementById('topUserName');
+  if(el) el.textContent = u ? u.name : '—';
+}
+
+function renderUserListInModal(){
+  const box = document.getElementById('modalUserList');
+  if(!box) return;
+  box.innerHTML = db.users.map(u => {
+    const isCur = u.id === db.currentUserId;
+    return `
+      <div class="user-item ${isCur ? 'current' : ''}">
+        <span class="user-item-name">${esc(u.name)}</span>
+        <div class="user-item-actions">
+          ${isCur ? `<span class="user-item-badge">${t('btnCurrent')}</span>`
+                  : `<button class="btn sm" data-switch-user="${u.id}">${t('btnSwitchUser')}</button>`}
+          <button class="btn sm ghost" data-rename-user="${u.id}">${t('btnRenameUser')}</button>
+          <button class="btn danger sm" data-del-user="${u.id}" ${db.users.length <= 1 ? 'disabled' : ''}>${t('btnDelete')}</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openUserSwitchModal(){
+  const html = `
+    <div class="user-switch-list">
+      ${db.users.map(u => {
+        const isCur = u.id === db.currentUserId;
+        return `<div class="user-switch-item ${isCur ? 'current' : ''}" data-pick-user="${u.id}">
+          <span class="name">${esc(u.name)}</span>
+          ${isCur ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+    <button class="btn" style="width:100%" data-open-user-manage>${t('settingsUsers')}</button>
+  `;
+  openModal(t('userSwitchTitle'), html);
+}
+
+function openUserManageModal(){
+  openModal(t('settingsUsers'),
+    `<div id="modalUserList"></div>
+     <button class="btn primary" id="modalAddUserBtn" style="margin-top:10px">${t('addUser')}</button>
+     <p class="hint">${t('usersHint')}</p>`);
+  renderUserListInModal();
+}
+
+/* =========================================================
+   主题色弹窗
+========================================================= */
+function openThemeModal(){
+  const cur = getSavedTheme();
+  const primaryHtml = THEME_PRESETS.map(p => {
+    const isActive = (p.color.toLowerCase() === cur.primary.toLowerCase());
+    return `<button class="theme-swatch ${isActive ? 'active' : ''}"
+              data-theme-color="${p.color}" data-theme-dark="${p.dark}"
+              title="${p.name}" style="background:${p.color}"></button>`;
+  }).join('');
+  const bgHtml = BG_PRESETS.map(b => {
+    const isActive = (b.color.toLowerCase() === cur.bg.toLowerCase());
+    return `<button class="bg-swatch ${isActive ? 'active' : ''}"
+              data-bg-color="${b.color}"
+              title="${b.name}" style="background:${b.color}"></button>`;
+  }).join('');
+  const html = `
+    <div>
+      <span class="theme-section-label">${t('themePrimary')}</span>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px">${primaryHtml}</div>
+      <input type="color" id="customThemeColor" class="theme-custom-input" value="${cur.primary}">
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line)">
+      <span class="theme-section-label">${t('themeBg')}</span>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:10px">${bgHtml}</div>
+      <input type="color" id="customBgColor" class="theme-custom-input" value="${cur.bg}">
+      <p class="hint" style="margin-top:8px">${t('themeBgHint')}</p>
+    </div>
+    <div style="margin-top:16px">
+      <button class="btn" id="resetThemeBtn" style="width:100%">${t('themeReset')}</button>
+    </div>
+    <p class="hint">${t('themeHint')}</p>
+  `;
+  openModal(t('themeModalTitle'), html);
+}
+
+/* =========================================================
+   通知设置弹窗
+========================================================= */
+function openNotificationModal(){
+  const supported = 'Notification' in window;
+  const perm = supported ? Notification.permission : 'unsupported';
+  let statusText, statusClass;
+  if (!supported) { statusText = t('notifUnsupported'); statusClass = 'danger'; }
+  else if (perm === 'granted') { statusText = t('notifGranted'); statusClass = 'success'; }
+  else if (perm === 'denied') { statusText = t('notifDenied'); statusClass = 'danger'; }
+  else { statusText = t('notifDefault'); statusClass = 'warning'; }
+  let btnHtml = '';
+  if (supported && perm === 'default') btnHtml = `<button class="btn primary" id="requestNotifBtn" style="margin-top:12px">${t('notifRequestBtn')}</button>`;
+  else if (supported && perm === 'granted') btnHtml = `<button class="btn" id="testNotifBtn" style="margin-top:12px">${t('notifTestBtn')}</button>`;
+  const html = `
+    <div class="notif-status">
+      <span class="notif-status-label">${t('notifStatusLabel')}</span>
+      <span class="notif-status-value ${statusClass}">${statusText}</span>
+    </div>
+    ${btnHtml}
+    <p class="hint" style="margin-top:12px">${t('notifHint')}</p>
+  `;
+  openModal(t('notifTitle'), html);
+}
+
+function requestNotificationPermission(){
+  if (!('Notification' in window)) { alert(t('notifUnsupportedToast')); return; }
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      toast(t('notifEnabledToast'));
+      try { new Notification(t('notifTestTitle'), { body: t('notifTestBody') }); } catch(e){}
+    } else if (perm === 'denied') {
+      alert(t('notifDeniedToast'));
+    }
+    openNotificationModal();
+  }).catch(err => {
+    console.warn('Notification permission error:', err);
+    alert(t('notifUnsupportedToast'));
+  });
+}
+
+function sendSystemNotification(title, body, tag){
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body, tag: tag || 'rent-notif', requireInteraction: false, silent: false });
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch(e) { console.warn('Notification failed:', e); }
+}
+
+function updateNotifDot(){
+  const dot = document.getElementById('notifDot');
+  if (!dot) return;
+  const supported = 'Notification' in window;
+  const perm = supported ? Notification.permission : 'unsupported';
+  dot.style.display = (perm === 'default') ? 'block' : 'none';
+}
+
+/* =========================================================
+   临近收租
+========================================================= */
+function formatUpcomingDays(days){
+  if (days === 0) return t('upcomingToday');
+  return t('upcomingInDays', days);
+}
+
+function getUpcomingRent(){
+  if (ui.month !== curMonth()) return [];
+  const upcoming = [];
+  db.rooms.forEach(r => {
+    if (r.checkoutDate) return;
+    if (!r.checkinDate) return;
+    const info = payInfo(r);
+    if (info.type === 'none') return;
+    let days;
+    if (info.type === 'today') days = 0;
+    else if (info.type === 'upcoming') days = info.days;
+    else return;
+    if (days > 3) return;
+    const rec = r.records && r.records[ui.month];
+    if (rec && rec.paid) return;
+    upcoming.push({ room: r, days, amount: rec ? calcRec(rec).total : 0 });
+  });
+  upcoming.sort((a, b) => a.days - b.days);
+  return upcoming;
+}
+
+function showUpcomingRentModal(upcoming){
+  const html = `
+    <p class="hint" style="margin-top:0;margin-bottom:12px">${t('upcomingHint')}</p>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${upcoming.map(u => `
+        <div class="upcoming-rent-item">
+          <span class="upcoming-rent-name">${esc(u.room.name)}</span>
+          <span class="upcoming-rent-days ${u.days === 0 ? 'today' : ''}">${formatUpcomingDays(u.days)}</span>
+          <span class="upcoming-rent-amount">${money(u.amount)}</span>
+        </div>
+      `).join('')}
+    </div>
+    <div class="btn-row" style="margin-top:14px">
+      <button class="btn primary" id="upcomingRentOk">${t('upcomingKnow')}</button>
+    </div>
+  `;
+  openModal(t('upcomingTitle'), html);
+}
+
+function checkUpcomingRent(){
+  if (document.getElementById('modal').classList.contains('show')) return;
+  const upcoming = getUpcomingRent();
+  if (!upcoming.length) return;
+  const todayKey = todayStr();
+  const lastPopup = localStorage.getItem(UPCOMING_POPUP_KEY) || '';
+  if (lastPopup === todayKey) return;
+  localStorage.setItem(UPCOMING_POPUP_KEY, todayKey);
+  showUpcomingRentModal(upcoming);
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    let title, body;
+    if (upcoming.length === 1) {
+      title = '🔔 ' + upcoming[0].room.name + ' ' + formatUpcomingDays(upcoming[0].days);
+      body = money(upcoming[0].amount);
+    } else {
+      title = '🔔 ' + upcoming.length + ' 间房临近收租';
+      body = upcoming.map(u => `${u.room.name} ${formatUpcomingDays(u.days)}`).join('\n');
+    }
+    sendSystemNotification(title, body, 'rent-upcoming-' + todayKey);
+  }
+}
+
+/* =========================================================
+   支出弹窗
+========================================================= */
+function updateExpenseModalNameHint(){
+  const catEl = document.getElementById('expModalCat');
+  if (!catEl) return;
+  const cat = catEl.value;
+  const labelText = document.getElementById('expModalNameLabelText');
+  const input = document.getElementById('expModalName');
+  if (!labelText || !input) return;
+  if (FIXED_CATS.includes(cat)) {
+    labelText.textContent = t('expNameOptional');
+    input.placeholder = t('expNamePhOptional', catLabel(cat));
+  } else {
+    labelText.textContent = t('expNameRequired');
+    input.placeholder = t('expNamePhRequired');
+  }
+}
+
+function openExpenseEditModal(expId){
+  const isNew = !expId;
+  const item = isNew ? null : db.expenses.find(e => e.id === expId);
+  if (!isNew && !item) return;
+  ui.editingExpenseModalId = expId || null;
+  const d = item || { date: todayStr(), category: '其它', name: '', amount: '' };
+  const catOptions = CATS.map(c =>
+    `<option value="${c}" ${c === d.category ? 'selected' : ''}>${catLabel(c)}</option>`
+  ).join('');
+  const html = `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <label class="fld"><span>${t('expDate')}</span>
+        <input type="date" id="expModalDate" value="${esc(d.date)}"></label>
+      <label class="fld"><span>${t('expCat')}</span>
+        <select id="expModalCat">${catOptions}</select></label>
+      <label class="fld"><span id="expModalNameLabelText"></span>
+        <input type="text" id="expModalName" value="${esc(d.name)}"></label>
+      <label class="fld"><span>${t('expAmount')}</span>
+        <input type="number" step="any" inputmode="decimal" id="expModalAmount" value="${esc(d.amount)}" placeholder="${t('expAmountPh')}"></label>
+    </div>
+    <div class="btn-row" style="margin-top:14px;justify-content:space-between;gap:8px">
+      ${!isNew ? `<button class="btn danger" id="expModalDelete" style="flex:0 0 auto">🗑 ${t('expModalDeleteBtn')}</button>` : ''}
+      <button class="btn" id="expModalCancel" style="flex:1">${t('cancelRoomBtn')}</button>
+      <button class="btn primary" id="expModalSave" style="flex:1">${t('saveRoomBtn')}</button>
+    </div>
+  `;
+  openModal(isNew ? t('expTitleAdd') : t('expTitleEdit'), html);
+  updateExpenseModalNameHint();
+  setTimeout(() => {
+    const nameInput = document.getElementById('expModalName');
+    if (nameInput && !isNew) { nameInput.focus(); nameInput.select(); }
+  }, 60);
+}
+
+function saveExpenseFromModal(){
+  const date = document.getElementById('expModalDate').value;
+  const cat = document.getElementById('expModalCat').value;
+  const name = document.getElementById('expModalName').value.trim();
+  const amount = document.getElementById('expModalAmount').value;
+  if (!date) return alert(t('alertPickDate'));
+  if (!FIXED_CATS.includes(cat) && !name) return alert(t('alertOtherName'));
+  if (amount === '' || isNaN(parseFloat(amount))) return alert(t('alertAmount'));
+  const editingId = ui.editingExpenseModalId;
+  if (editingId) {
+    const item = db.expenses.find(e => e.id === editingId);
+    if (item) { item.date = date; item.category = cat; item.name = name; item.amount = parseFloat(amount); }
+    toast(t('toastExpSaved'));
+  } else {
+    db.expenses.push({ id: uid(), date, category: cat, name, amount: parseFloat(amount), created: Date.now() });
+    toast(t('toastExpAdded'));
+  }
+  saveDB(true);
+  ui.expMonthFilter = date.slice(0,7);
+  ui.editingExpenseModalId = null;
+  closeModal();
+  renderExpMonthOptions();
+  renderExpList();
+  if (ui.tab === 'summary') renderSummary();
+}
+
+function deleteExpenseFromModal(){
+  const id = ui.editingExpenseModalId;
+  if (!id) return;
+  const item = db.expenses.find(e => e.id === id);
+  if (!item) return;
+  const shownName = item.name || catLabel(item.category);
+  if (!confirm(t('confirmDelExp', shownName, money(num(item.amount))))) return;
+  db.expenses = db.expenses.filter(e => e.id !== id);
+  saveDB();
+  ui.editingExpenseModalId = null;
+  closeModal();
+  renderExpMonthOptions();
+  renderExpList();
+  if (ui.tab === 'summary') renderSummary();
+}
+
+/* =========================================================
+   数据管理 / 管理房间 / 语言切换 / 房间编辑
+========================================================= */
+function openDataManageModal(){
+  openModal(t('settingsData'),
+    `<div class="btn-row" style="flex-direction:column;gap:8px">
+      <button class="btn" id="modalExportJson">📤 ${t('exportJson')}</button>
+      <button class="btn" id="modalExportCsv">📊 ${t('exportCsv')}</button>
+      <button class="btn" id="modalImportJson">📥 ${t('importJson')}</button>
+      <button class="btn danger" id="modalClearData">🗑 ${t('clearData')}</button>
+     </div>
+     <p class="hint" style="margin-top:12px">${t('dataHint')}</p>`);
+}
+
+function openManageRoomModal(){
+  openModal(t('manageRoomTitle'),
+    `<div id="modalManageRoomList"></div>
+     <button class="btn primary" id="modalAddRoomBtn" style="margin-top:10px">${t('addRoom')}</button>`);
+  renderManageRoomListInModal();
+}
+
+function renderManageRoomListInModal(){
+  const box = document.getElementById('modalManageRoomList');
+  if(!box) return;
+  if(!db.rooms.length){
+    box.innerHTML = `<div class="empty-state">${t('noRooms')}</div>`;
+    return;
+  }
+  box.innerHTML = db.rooms.map((r, idx) => {
+    const first = idx === 0, last = idx === db.rooms.length - 1;
+    const outTag = r.checkoutDate ? ` <span class="tag tag-out">🚪 ${t('tagCheckedOut')}</span>` : '';
+    return `
+      <div class="user-item">
+        <span class="user-item-name">${esc(r.name)}${outTag}</span>
+        <div class="user-item-actions">
+          <button class="btn sm ghost" data-move-room="${r.id}" data-dir="-1" ${first ? 'disabled' : ''}>↑</button>
+          <button class="btn sm ghost" data-move-room="${r.id}" data-dir="1" ${last ? 'disabled' : ''}>↓</button>
+          <button class="btn sm" data-edit-room="${r.id}">${t('btnEdit')}</button>
+          <button class="btn danger sm" data-del-room="${r.id}">${t('btnDelete')}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openLangModal(){
+  const html = `
+    <div class="user-switch-list">
+      <div class="user-switch-item ${LANG === 'zh' ? 'current' : ''}" data-pick-lang="zh">
+        <span class="name">中文</span>
+        ${LANG === 'zh' ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+      </div>
+      <div class="user-switch-item ${LANG === 'th' ? 'current' : ''}" data-pick-lang="th">
+        <span class="name">ไทย</span>
+        ${LANG === 'th' ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+      </div>
+    </div>
+  `;
+  openModal(t('langModalTitle'), html);
+}
+
+function openRoomEditModal(roomId){
+  const isNew = !roomId;
+  const room = isNew ? null : db.rooms.find(r => r.id === roomId);
+  if(!isNew && !room) return;
+  ui.editingRoomModalId = roomId || null;
+  const r = room || { name: '', checkinDate: '', rent: '', cleanFee: '', waterPrice: '', elecPrice: '', initElec: '', defaultPeople: '' };
+  const html = `
+    <div class="room-edit-form">
+      <label class="fld"><span>${t('roomNameLabel')} *</span>
+        <input type="text" id="modalRoomName" value="${esc(r.name)}" placeholder="${LANG === 'zh' ? '如 101' : 'เช่น 101'}">
+      </label>
+      <label class="fld"><span>${t('checkinDateLabel')}</span>
+        <input type="date" id="modalCheckinDate" value="${esc(r.checkinDate)}">
+      </label>
+      <div class="grid2">
+        <label class="fld"><span>${t('defRent')}</span>
+          <input type="number" step="any" id="modalRent" value="${esc(r.rent)}" placeholder="0"></label>
+        <label class="fld"><span>${t('defClean')}</span>
+          <input type="number" step="any" id="modalCleanFee" value="${esc(r.cleanFee)}" placeholder="0"></label>
+        <label class="fld"><span>${t('defWater')}</span>
+          <input type="number" step="any" id="modalWaterPrice" value="${esc(r.waterPrice)}" placeholder="0"></label>
+        <label class="fld"><span>${t('defElec')}</span>
+          <input type="number" step="any" id="modalElecPrice" value="${esc(r.elecPrice)}" placeholder="0"></label>
+        <label class="fld"><span>${t('defInitElec')}</span>
+          <input type="number" step="any" id="modalInitElec" value="${esc(r.initElec)}" placeholder="0"></label>
+        <label class="fld"><span>${t('defPeople')}</span>
+          <input type="number" step="any" id="modalDefaultPeople" value="${esc(r.defaultPeople)}" placeholder="0"></label>
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;justify-content:space-between;gap:8px">
+      ${!isNew ? `<button class="btn danger" id="modalRoomDelete" style="flex:0 0 auto">🗑 ${t('deleteRoomBtn')}</button>` : ''}
+      <button class="btn" id="modalRoomCancel" style="flex:1">${t('cancelRoomBtn')}</button>
+      <button class="btn primary" id="modalRoomSave" style="flex:1">${t('saveRoomBtn')}</button>
+    </div>
+  `;
+  const title = isNew ? t('addRoom') : (t('editRoom') + ' · ' + r.name);
+  openModal(title, html);
+  setTimeout(() => {
+    const inp = document.getElementById('modalRoomName');
+    if(inp) { inp.focus(); inp.select(); }
+  }, 60);
+}
+
+function saveRoomFromModal(){
+  const isNew = !ui.editingRoomModalId;
+  const nameInput = document.getElementById('modalRoomName');
+  if(!nameInput) return;
+  const name = (nameInput.value || '').trim();
+  if(!name){ alert(t('alertRoomEmpty')); return; }
+  if(db.rooms.some(r => r.id !== ui.editingRoomModalId && String(r.name).trim() === name)){
+    alert(t('alertRoomExists')); return;
+  }
+  const fields = {
+    checkinDate: document.getElementById('modalCheckinDate').value,
+    rent: document.getElementById('modalRent').value,
+    cleanFee: document.getElementById('modalCleanFee').value,
+    waterPrice: document.getElementById('modalWaterPrice').value,
+    elecPrice: document.getElementById('modalElecPrice').value,
+    initElec: document.getElementById('modalInitElec').value,
+    defaultPeople: document.getElementById('modalDefaultPeople').value
+  };
+  if(isNew){
+    const room = { id: uid(), name, ...fields, checkoutDate: '', checkoutMonth: '', records: {} };
+    db.rooms.push(room);
+    saveDB();
+    toast(t('toastRoomAdded'));
+  } else {
+    const room = db.rooms.find(r => r.id === ui.editingRoomModalId);
+    if(!room) return;
+    room.name = name;
+    Object.keys(fields).forEach(k => {
+      const oldVal = room[k];
+      room[k] = fields[k];
+      if(oldVal !== fields[k]) syncRecordDefaults(room, k, oldVal, fields[k]);
+    });
+    saveDB();
+    toast(t('toastSaved'));
+  }
+  ui.editingRoomModalId = null;
+  closeModal();
+  renderPreview();
+  renderSummary();
+  renderTodayDue();
+}
+
+function deleteRoomFromModal(){
+  const room = db.rooms.find(r => r.id === ui.editingRoomModalId);
+  if(!room) return;
+  const monthCount = Object.keys(room.records || {}).length;
+  if(!confirm(t('confirmDeleteRoomWithRecords', room.name, monthCount))) return;
+  db.rooms = db.rooms.filter(r => r.id !== room.id);
+  saveDB();
+  ui.editingRoomModalId = null;
+  closeModal();
+  renderPreview();
+  renderSummary();
+  toast(t('toastRoomDeleted'));
+}
+
+/* =========================================================
+   静态 i18n
+========================================================= */
+function fillCatFilter(){
+  const sel = document.getElementById('expCatFilter');
+  const cur = sel.value || 'all';
+  sel.innerHTML = `<option value="all">${t('expCatAll')}</option>` +
+    CATS.map(c => `<option value="${c}">${catLabel(c)}</option>`).join('');
+  sel.value = cur;
+}
+
+function applyI18n(){
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'th';
+  document.title = t('appTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  fillCatFilter();
+  updateTopUserLabel();
+  updateNotifDot();
+}
+
+function setLang(l){
+  if(l === LANG) return;
+  LANG = l;
+  localStorage.setItem('rent_manager_lang', l);
+  applyI18n();
+  renderAll();
+  closeModal();
+  toast(t('toastLangChanged'));
+}
+
+/* =========================================================
+   收租弹窗
+========================================================= */
+function openRentModal(roomId){
+  const room = db.rooms.find(r => r.id === roomId);
+  if(!room) return;
+  ui.modalRoomId = roomId;
+  openModal(t('rentModalTitle', room.name, monthLabel(ui.month)), '');
+  renderRentModalContent();
+}
+
+function renderRentModalContent(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) { closeModal(); return; }
+  const rec = ensureRecord(room, ui.month);
+  const hasPrev = !!getPrevRecord(room, ui.month);
+  const isOut = !!room.checkoutDate;
+  const isEmptyRoom = !room.checkinDate && !room.checkoutDate;
+  const locked = !!rec.checkedOut;
+
+  let badgeText, badgeClass;
+  if (locked || isOut) { badgeText = t('badgeCheckedOut'); badgeClass = 'checked-out'; }
+  else if (isEmptyRoom) { badgeText = t('badgeEmptyRoom'); badgeClass = 'pending'; }
+  else if (rec.paid) { badgeText = t('badgePaid'); badgeClass = 'done'; }
+  else { badgeText = t('badgePending'); badgeClass = 'pending'; }
+
+  let actionBtnHtml = '';
+  if (isOut || !room.checkinDate) {
+    const btnLabel = isOut ? t('btnReCheckin') : t('btnCheckin');
+    actionBtnHtml = `<button type="button" class="btn checkout-action-btn checkin-btn" data-rent-act="checkin">${btnLabel}</button>`;
+  } else {
+    actionBtnHtml = `<button type="button" class="btn checkout-action-btn checkout-btn" data-rent-act="checkout">${t('btnCheckout')}</button>`;
+  }
+
+  const lockClass = locked ? 'card-disabled' : '';
+  const lockDisabled = locked ? 'disabled' : '';
+  const lockTag = locked ? `<span class="tag tag-out">${t('tagCheckedOut')}</span>` : '';
+
+  let payInfoHtml = '';
+  if (room.checkoutDate) {
+    payInfoHtml = `<div class="payday" style="background:#f8fafc;border-color:#cbd5e1;color:#475569">🚪 ${t('badgeCheckedOut')} · ${esc(room.checkoutDate)}</div>`;
+  } else {
+    const info = payInfo(room);
+    if (info.type === 'none') payInfoHtml = `<div class="payday">${t('paydayNoneMsg')}</div>`;
+    else {
+      const dayStr = t('everyMonthDay', info.day);
+      if (rec.paid) payInfoHtml = `<div class="payday paid">${t('paidLine', dayStr)}</div>`;
+      else if (info.type === 'today') payInfoHtml = `<div class="payday highlight">${t('todayPayLine', dayStr, esc(room.checkinDate))}</div>`;
+      else payInfoHtml = `<div class="payday">${t('paydayInfo', esc(room.checkinDate), dayStr, info.days)}</div>`;
+    }
+  }
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="rent-modal-info">
+      <div class="info-item">
+        <span class="info-label">${t('room')}</span>
+        <span class="info-value">${esc(room.name)}</span>
+      </div>
+      <div class="info-item right">
+        <span class="info-label">${t('date')}</span>
+        <span class="info-value">${todayStr()}</span>
+      </div>
+    </div>
+    ${payInfoHtml}
+    <div class="card status-card ${locked || isOut ? 'out' : (rec.paid ? 'paid' : '')}" style="margin-top:10px">
+      <div class="status-row">
+        <span class="status-label">${t('statusLabel', monthLabel(ui.month))}</span>
+        <span class="status-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="btn-row tight">
+        <button type="button" class="btn ${rec.paid ? '' : 'primary'}" data-rent-act="toggle-paid" style="flex:1">${rec.paid ? t('btnUnmarkPaid') : t('btnMarkPaid')}</button>
+        <button type="button" class="btn" data-rent-act="copy-last" ${hasPrev ? '' : 'disabled'} style="flex:1">${t('btnCopyLast')}</button>
+        <button type="button" class="btn ghost" data-rent-act="history" style="flex:1">${t('btnHistory')}</button>
+      </div>
+      ${actionBtnHtml}
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="title">${t('water')}</span><span class="amt" data-out="water">${money(0)}</span></div>
+      <div class="formula">
+        <label class="fld"><span>${t('waterPeople')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="waterPeople" value="${esc(rec.waterPeople)}" placeholder="0"></label>
+        <span class="op">×</span>
+        <label class="fld"><span>${t('waterPrice')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="waterPrice" value="${esc(rec.waterPrice)}" placeholder="0"></label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="title">${t('elec')}</span><span class="amt" data-out="elec">${money(0)}</span></div>
+      <div class="formula">
+        <label class="fld"><span>${t('elecPrev')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="elecPrev" value="${esc(rec.elecPrev)}" placeholder="0"></label>
+        <label class="fld"><span>${t('elecCur')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="elecCur" value="${esc(rec.elecCur)}" placeholder="0"></label>
+        <div class="fld"><span>${t('elecDiff')}</span><b data-out="elecDiff">0 ${t('elecUnit')}</b></div>
+        <label class="fld"><span>${t('elecPrice')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="elecPrice" value="${esc(rec.elecPrice)}" placeholder="0"></label>
+      </div>
+      <div id="modalElecWarn" class="warn-text" style="display:none">${t('elecWarn')}</div>
+    </div>
+    <div class="card ${lockClass}">
+      <div class="card-head"><span class="title">${t('rent')} ${lockTag}</span><span class="amt" data-out="rent">${money(0)}</span></div>
+      <label class="fld"><span>${t('rentThisMonth')}</span>
+        <input type="number" step="any" inputmode="decimal" data-f="rent" value="${esc(rec.rent)}" placeholder="0" ${lockDisabled}></label>
+    </div>
+    <div class="card ${lockClass}">
+      <div class="card-head"><span class="title">${t('clean')} ${lockTag}</span><span class="amt" data-out="clean">${money(0)}</span></div>
+      <label class="fld"><span>${t('cleanThisMonth')}</span>
+        <input type="number" step="any" inputmode="decimal" data-f="cleanFee" value="${esc(rec.cleanFee)}" placeholder="0" ${lockDisabled}></label>
+    </div>
+    <div class="card ${lockClass}">
+      <div class="card-head"><span class="title">${t('other')} ${lockTag}</span><span class="amt" data-out="other">${money(0)}</span></div>
+      <label class="fld"><span>${t('otherNote')}</span>
+        <input type="text" data-f="otherText" value="${esc(rec.otherText)}" placeholder="${t('otherNotePh')}" ${lockDisabled}></label>
+      <label class="fld" style="margin-top:10px"><span>${t('otherAmount')}</span>
+        <input type="number" step="any" inputmode="decimal" data-f="other" value="${esc(rec.other)}" placeholder="0" ${lockDisabled}></label>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="title">${t('lastPaidDate')}</span></div>
+      <label class="fld"><span>${t('lastPaidDateHint')}</span>
+        <input type="date" data-f="lastPaidDate" value="${esc(rec.lastPaidDate)}"></label>
+    </div>
+    <div class="total-bar">
+      <span>${t('roomTotal')}</span><b data-out="total">${money(0)}</b>
+    </div>
+  `;
+  updateModalCalcs();
+}
+
+function updateModalCalcs(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const rec = room.records[ui.month];
+  if (!rec) return;
+  const c = calcRec(rec);
+  const set = (k, v) => { const el = document.querySelector(`#modalBody [data-out="${k}"]`); if(el) el.textContent = v; };
+  set('water', money(c.water));
+  set('elec', money(c.elec));
+  set('elecDiff', (c.hasCur ? c.diff : 0) + ' ' + t('elecUnit'));
+  set('rent', money(c.rent));
+  set('clean', money(c.clean));
+  set('other', money(c.other));
+  set('total', money(c.total));
+  const warn = document.getElementById('modalElecWarn');
+  if(warn){
+    const bad = c.hasCur && num(rec.elecCur) < num(rec.elecPrev);
+    warn.style.display = bad ? 'block' : 'none';
+  }
+}
+
+function togglePaidModal(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const rec = ensureRecord(room, ui.month);
+  if(rec.paid){ rec.paid = false; saveDB(); toast(t('toastUnmarked')); }
+  else{
+    rec.paid = true;
+    if(!rec.lastPaidDate) rec.lastPaidDate = todayStr();
+    saveDB(); toast(t('toastMarked'));
+  }
+  renderRentModalContent();
+}
+
+function copyLastMonthModal(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const p = getPrevRecord(room, ui.month);
+  if(!p){ toast(t('toastNoPrev')); return; }
+  const rec = ensureRecord(room, ui.month);
+  if(rec.checkedOut){ toast(t('tagCheckedOut')); return; }
+  ['waterPeople','waterPrice','elecPrice','rent','cleanFee','other','otherText'].forEach(k => { rec[k] = p[k] ?? ''; });
+  rec.elecPrev = p.elecCur ?? rec.elecPrev;
+  rec.updated = Date.now();
+  saveDB(); renderRentModalContent(); toast(t('toastCopied'));
+}
+
+function checkoutRoomModal(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  if(room.checkoutDate) return;
+  const today = todayStr();
+  if(!confirm(t('confirmCheckout', today))) return;
+  room.checkoutDate = today;
+  room.checkoutMonth = ui.month;
+  const rec = ensureRecord(room, ui.month);
+  rec.checkedOut = true;
+  rec.rent = 0; rec.cleanFee = 0; rec.other = 0;
+  rec.paid = true;
+  if(!rec.lastPaidDate) rec.lastPaidDate = today;
+  rec.updated = Date.now();
+  saveDB();
+  renderRentModalContent();
+  toast(t('toastCheckedOut'));
+}
+
+function checkinRoomModal(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const today = todayStr();
+  if(!confirm(t('confirmCheckin', today))) return;
+  room.checkinDate = today;
+  room.checkoutDate = '';
+  room.checkoutMonth = '';
+  const rec = ensureRecord(room, ui.month);
+  rec.checkedOut = false;
+  rec.rent = room.rent ?? '';
+  rec.cleanFee = room.cleanFee ?? '';
+  rec.other = '';
+  rec.updated = Date.now();
+  saveDB();
+  renderRentModalContent();
+  toast(t('toastCheckedIn'));
+}
+
+function showHistoryModal(){
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const months = Object.keys(room.records || {}).sort().reverse();
+  if(!months.length){ openModal(t('historyTitle', room.name), `<div class="empty-state">${t('historyEmpty')}</div>`); return; }
+  let html = '<div class="table-wrap"><table><thead><tr>' +
+    `<th>${t('historyMonth')}</th><th>${t('historyTotal')}</th><th>${t('historyPaid')}</th><th></th>` +
+    '</tr></thead><tbody>';
+  months.forEach(m => {
+    const rec = room.records[m];
+    const c = calcRec(rec);
+    const outMark = rec.checkedOut ? ' 🚪' : '';
+    html += `<tr>
+      <td>${monthLabel(m)}${outMark}</td>
+      <td>${money(c.total)}</td>
+      <td>${rec.paid ? '✓' : '—'}</td>
+      <td><button class="btn sm" data-goto-month="${m}">${t('historyView')}</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  openModal(t('historyTitle', room.name), html);
+}
+
+/* =========================================================
+   蓝牙打印模块
+========================================================= */
+let xprinterInited = false;
+let xprinterConnected = false;
+
+function getSavedBtMac(){
+  return localStorage.getItem(BT_MAC_KEY) || '';
+}
+
+function saveBtMac(mac){
+  localStorage.setItem(BT_MAC_KEY, mac.trim());
+}
+
+function initXprinter(callback){
+  if (typeof jsBridge === 'undefined' || !jsBridge.xprinter) {
+    callback(false);
+    return;
+  }
+  if (xprinterInited) { callback(true); return; }
+  try {
+    jsBridge.xprinter.init(function(success){
+      xprinterInited = !!success;
+      callback(!!success);
+    });
+  } catch(e) {
+    console.warn('initXprinter error:', e);
+    callback(false);
+  }
+}
+
+function connectBtPrinter(callback){
+  const mac = getSavedBtMac();
+  if (!mac) { callback(false, 'NO_MAC'); return; }
+  initXprinter(function(initOk){
+    if (!initOk) { callback(false, 'INIT_FAIL'); return; }
+    try {
+      jsBridge.xprinter.connectBtPort({ address: mac }, function(success, res){
+        xprinterConnected = !!success;
+        callback(!!success, res);
+      });
+    } catch(e) {
+      console.warn('connectBtPrinter error:', e);
+      callback(false, 'CONN_FAIL');
+    }
+  });
+}
+
+function ensurePrinterReady(callback){
+  const mac = getSavedBtMac();
+  if (!mac) { callback(false, 'NO_MAC'); return; }
+  if (typeof jsBridge === 'undefined' || !jsBridge.xprinter) { callback(false, 'NO_SDK'); return; }
+  initXprinter(function(initOk){
+    if (!initOk) { callback(false, 'INIT_FAIL'); return; }
+    try {
+      jsBridge.xprinter.checkLinkedState(function(success, data){
+        if (success) {
+          xprinterConnected = true;
+          callback(true);
+        } else {
+          connectBtPrinter(callback);
+        }
+      });
+    } catch(e) {
+      console.warn('checkLinkedState error:', e);
+      connectBtPrinter(callback);
+    }
+  });
+}
+
+function escposInit(){ return [0x1B, 0x40]; }
+function escposAlign(n){ return [0x1B, 0x61, n]; }
+function escposBold(on){ return [0x1B, 0x45, on ? 1 : 0]; }
+function escposCut(){ return [0x1D, 0x56, 0x00]; }
+
+function strToBytes(str){
+  const encoder = new TextEncoder();
+  return Array.from(encoder.encode(str));
+}
+
+function buildRentReceiptHex(room, rec, monthStr){
+  const c = calcRec(rec);
+  const lines = [];
+  lines.push(...escposInit());
+  lines.push(...escposAlign(1));
+  lines.push(...escposBold(true));
+  lines.push(...strToBytes('RENT RECEIPT\n'));
+  lines.push(...escposBold(false));
+  lines.push(...strToBytes('------------------------------\n'));
+  lines.push(...escposAlign(0));
+  lines.push(...strToBytes('Room: ' + room.name + '\n'));
+  lines.push(...strToBytes('Month: ' + monthStr + '\n'));
+  lines.push(...strToBytes('------------------------------\n'));
+  lines.push(...strToBytes('Water: ' + c.water.toFixed(2) + '\n'));
+  lines.push(...strToBytes('Elec : ' + c.elec.toFixed(2) + '\n'));
+  lines.push(...strToBytes('Rent : ' + c.rent.toFixed(2) + '\n'));
+  lines.push(...strToBytes('Clean: ' + c.clean.toFixed(2) + '\n'));
+  if (c.other > 0) lines.push(...strToBytes('Other: ' + c.other.toFixed(2) + '\n'));
+  lines.push(...strToBytes('------------------------------\n'));
+  lines.push(...escposBold(true));
+  lines.push(...strToBytes('TOTAL: ' + c.total.toFixed(2) + '\n'));
+  lines.push(...escposBold(false));
+  lines.push(...strToBytes('Date : ' + todayStr() + '\n'));
+  lines.push(...strToBytes('\n'));
+  lines.push(...escposCut());
+  return lines.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function printRentReceipt(roomId){
+  const room = db.rooms.find(r => r.id === roomId);
+  if (!room) return;
+  if (!getSavedBtMac()) {
+    toast(t('printNotConnected'));
+    openPrinterModal();
+    return;
+  }
+  toast(t('printReconnecting'));
+  ensurePrinterReady(function(ready, err){
+    if (!ready) {
+      if (err === 'NO_MAC') { toast(t('printNotConnected')); openPrinterModal(); }
+      else { toast(t('printFail')); }
+      return;
+    }
+    const rec = ensureRecord(room, ui.month);
+    const hex = buildRentReceiptHex(room, rec, monthLabel(ui.month));
+    try {
+      jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success, res){
+        if (success) {
+          toast(t('printOk'));
+        } else {
+          connectBtPrinter(function(reconnected){
+            if (reconnected) {
+              jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success2){
+                toast(success2 ? t('printOk') : t('printFail'));
+              });
+            } else {
+              toast(t('printFail'));
+            }
+          });
+        }
+      });
+    } catch(e) {
+      console.warn('printRentReceipt error:', e);
+      toast(t('printFail'));
+    }
+  });
+}
+
+function openPrinterModal(){
+  const cur = getSavedBtMac();
+  const html = `
+    <p class="hint" style="margin-top:0;margin-bottom:12px">${t('btMacHint')}</p>
+    <label class="fld">
+      <span>${t('btMacLabel')}</span>
+      <input type="text" id="btMacInput" value="${esc(cur)}" placeholder="${t('btMacPlaceholder')}">
+    </label>
+    <div class="btn-row" style="margin-top:14px;justify-content:space-between;gap:8px">
+      <button class="btn" id="btMacTest" style="flex:0 0 auto">🖨 ${t('printerTestBtn')}</button>
+      <button class="btn" id="btMacCancel" style="flex:1">${t('cancelRoomBtn')}</button>
+      <button class="btn primary" id="btMacSave" style="flex:1">${t('saveRoomBtn')}</button>
+    </div>
+  `;
+  openModal(t('printerTitle'), html);
+  setTimeout(() => {
+    const inp = document.getElementById('btMacInput');
+    if (inp) inp.focus();
+  }, 60);
+}
+
+function saveBtMacFromModal(){
+  const inp = document.getElementById('btMacInput');
+  if (!inp) return;
+  const mac = inp.value.trim();
+  if (!mac) { alert(t('btMacEmpty')); return; }
+  saveBtMac(mac);
+  closeModal();
+  toast(t('btMacSaved'));
+}
+
+function printTestPage(){
+  const inp = document.getElementById('btMacInput');
+  if (inp) {
+    const mac = inp.value.trim();
+    if (mac) saveBtMac(mac);
+  }
+  if (!getSavedBtMac()) { toast(t('printNotConnected')); return; }
+  ensurePrinterReady(function(ready){
+    if (!ready) { toast(t('printFail')); return; }
+    const lines = [];
+    lines.push(...escposInit());
+    lines.push(...escposAlign(1));
+    lines.push(...escposBold(true));
+    lines.push(...strToBytes('XPrinter TEST\n'));
+    lines.push(...escposBold(false));
+    lines.push(...escposAlign(0));
+    lines.push(...strToBytes('--------------------------------\n'));
+    lines.push(...strToBytes('Print service OK\n'));
+    lines.push(...strToBytes('Date: ' + todayStr() + '\n'));
+    lines.push(...strToBytes('\n'));
+    lines.push(...escposCut());
+    const hex = lines.map(b => b.toString(16).padStart(2, '0')).join('');
+    try {
+      jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success){
+        toast(success ? t('printOk') : t('printFail'));
+      });
+    } catch(e) {
+      toast(t('printFail'));
+    }
+  });
+}
+
+/* =========================================================
+   支出页
+========================================================= */
+function catClass(cat){
+  return {'电费':'', '水费':'water', '卫生费':'clean', '垃圾费':'garbage'}[cat] || 'other';
+}
+
+function renderExpMonthOptions(){
+  const sel = document.getElementById('expMonthFilter');
+  const set = new Set(db.expenses.map(e => String(e.date).slice(0,7)));
+  set.add(curMonth());
+  const arr = [...set].filter(Boolean).sort().reverse();
+  sel.innerHTML = `<option value="all">${t('expMonthAll')}</option>` +
+    arr.map(m => `<option value="${m}">${monthLabel(m)}</option>`).join('');
+  sel.value = (ui.expMonthFilter === 'all' || arr.includes(ui.expMonthFilter)) ? ui.expMonthFilter : 'all';
+}
+
+function renderExpList(){
+  const box = document.getElementById('expList');
+  let list = db.expenses.slice();
+  if(ui.expMonthFilter !== 'all') list = list.filter(e => String(e.date).slice(0,7) === ui.expMonthFilter);
+  if(ui.expCatFilter !== 'all') list = list.filter(e => e.category === ui.expCatFilter);
+  list.sort((a,b) => String(b.date).localeCompare(String(a.date)) || (b.created||0) - (a.created||0));
+
+  if(!list.length){
+    box.innerHTML = `<div class="empty-state">${t('expEmpty')}</div>`;
+    document.getElementById('expTotal').textContent = money(0);
+    return;
+  }
+  box.innerHTML = list.map(e => {
+    const shownName = e.name && String(e.name).trim() ? e.name : catLabel(e.category);
+    return `
+    <div class="exp-item">
+      <div class="exp-main">
+        <div class="exp-name">${esc(shownName)}</div>
+        <div class="exp-meta">
+          <span class="tag ${catClass(e.category)}">${esc(catLabel(e.category))}</span>
+          <span>${esc(e.date)}</span>
+        </div>
+      </div>
+      <div class="exp-right">
+        <b>${money(num(e.amount))}</b>
+        <button type="button" class="icon-btn" data-edit-exp="${e.id}" title="${t('btnEdit')}">✎</button>
+        <button type="button" class="icon-btn del" data-del-exp="${e.id}" title="${t('btnDelete')}">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  const total = list.reduce((s, e) => s + num(e.amount), 0);
+  document.getElementById('expTotal').textContent = money(total);
+}
+
+/* =========================================================
+   预览工作台
+========================================================= */
+function renderPreview(){
+  document.getElementById('previewMonthLabel').textContent = monthLabel(ui.month);
+  document.getElementById('previewMonthPicker').value = ui.month;
+
+  let totalReceivable = 0, totalReceived = 0;
+  const items = [];
+
+  db.rooms.forEach(r => {
+    if (r.checkoutMonth && ui.month > r.checkoutMonth) return;
+    const rec = r.records && r.records[ui.month];
+    const c = rec ? calcRec(rec) : { total: 0 };
+    const status = paydayStatusThisMonth(r);
+    const isEmptyRoom = !r.checkinDate && !r.checkoutDate;
+    if (!isEmptyRoom) {
+      totalReceivable += c.total;
+      if(rec && rec.paid) totalReceived += c.total;
+    }
+    items.push({ room: r, calc: c, payStatus: status, rec, isEmptyRoom });
+  });
+
+  document.getElementById('pvReceivable').textContent = money(totalReceivable);
+  document.getElementById('pvReceived').textContent   = money(totalReceived);
+  document.getElementById('pvPending').textContent    = money(totalReceivable - totalReceived);
+  document.getElementById('previewRoomCount').textContent = items.length;
+
+  items.sort((a, b) => {
+    const rank = it => {
+      if (it.isEmptyRoom) return 20;
+      if (it.room.checkoutDate) return 11;
+      if (it.rec && it.rec.paid) return 10;
+      const s = it.payStatus.status;
+      return s === 'overdue' ? 0 : s === 'today' ? 1 : s === 'upcoming' ? 2 : 3;
+    };
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    return (b.payStatus.days || 0) - (a.payStatus.days || 0);
+  });
+
+  const grid = document.getElementById('previewRoomGrid');
+  if(!items.length){
+    grid.innerHTML = `<div class="preview-room-empty">${t('pvNoRooms')}</div>`;
+  } else {
+    grid.innerHTML = items.map(item => renderPreviewRoomCard(item)).join('');
+  }
+
+  renderTodayDue();
+}
+
+function renderPreviewRoomCard(item){
+  const { room, calc, payStatus, rec, isEmptyRoom } = item;
+  const amount = calc.total;
+  const isPaid = !!(rec && rec.paid);
+  const isOut = !!(room.checkoutDate);
+
+  let badgeText = '', badgeClass = '';
+  if (isEmptyRoom) { badgeText = t('badgeEmptyRoom'); badgeClass = 'empty'; }
+  else if (isOut) { badgeText = '🚪 ' + t('badgeCheckedOut'); badgeClass = 'out'; }
+  else if (isPaid) { badgeText = t('badgePaid'); badgeClass = 'paid'; }
+  else if (payStatus.status === 'overdue') { badgeText = t('pvOverdue', payStatus.days); badgeClass = 'overdue'; }
+  else if (payStatus.status === 'today') { badgeText = t('pvToday'); badgeClass = 'today'; }
+  else if (payStatus.status === 'upcoming') { badgeText = t('pvUpcoming', payStatus.days); badgeClass = 'upcoming'; }
+  else { badgeText = t('badgePending'); badgeClass = 'pending'; }
+
+  let amountHtml;
+  if (isEmptyRoom) amountHtml = `<div class="prc-amount empty-room">${t('pvEmptyRoom')}</div>`;
+  else if (amount > 0) amountHtml = `<div class="prc-amount">${money(amount)}</div>`;
+  else amountHtml = `<div class="prc-amount empty">${t('pvEmptyAmount')}</div>`;
+
+  return `
+    <div class="preview-room-card ${badgeClass}" data-rent-room="${room.id}">
+      <div class="prc-name">${esc(room.name)}</div>
+      <div class="prc-badge ${badgeClass}">${badgeText}</div>
+      ${amountHtml}
+      <button class="prc-print-btn" data-print-room="${room.id}" title="${t('printBtn')}">🖨</button>
+    </div>
+  `;
+}
+
+function renderTodayDue(){
+  const el = document.getElementById('todayDueBar');
+  if(!el) return;
+  el.style.display = 'none';
+  el.innerHTML = '';
+  if (ui.month !== curMonth()) return;
+  const list = [];
+  db.rooms.forEach(r => {
+    if(r.checkoutDate) return;
+    if(!r.checkinDate) return;
+    const info = payInfo(r);
+    if(info.type !== 'today') return;
+    const rec = r.records && r.records[ui.month];
+    if(rec && rec.paid) return;
+    list.push(r.name);
+  });
+  if(!list.length) return;
+  el.style.display = 'block';
+  el.innerHTML = t('todayDueBar', list.length, list.map(esc).join(', '));
+}
+
+function markAllPaid(){
+  const month = ui.month;
+  const targets = [];
+  db.rooms.forEach(r => {
+    if (r.checkoutMonth && month > r.checkoutMonth) return;
+    if (!r.checkinDate && !r.checkoutDate) return;
+    const rec = r.records && r.records[month];
+    if(!rec || !rec.paid) targets.push(r);
+  });
+  if(!targets.length){ toast(t('toastNoPending')); return; }
+  if(!confirm(t('confirmMarkAll', targets.length))) return;
+  targets.forEach(r => {
+    const rec = ensureRecord(r, month);
+    rec.paid = true;
+    if(!rec.lastPaidDate) rec.lastPaidDate = todayStr();
+    rec.updated = Date.now();
+  });
+  saveDB();
+  renderPreview();
+  toast(t('toastMarkedAll', targets.length));
+}
+
+/* =========================================================
+   总计页
+========================================================= */
+function monthIncome(month){
+  return db.rooms.reduce((s, r) => {
+    if (r.checkoutMonth && month > r.checkoutMonth) return s;
+    if (!r.checkinDate && !r.checkoutDate) return s;
+    const rec = r.records && r.records[month];
+    return s + (rec ? calcRec(rec).total : 0);
+  }, 0);
+}
+function monthExpense(month, cat){
+  return db.expenses.reduce((s, e) => {
+    if(String(e.date).slice(0,7) !== month) return s;
+    if(cat && e.category !== cat) return s;
+    return s + num(e.amount);
+  }, 0);
+}
+function allYears(){
+  const set = new Set([new Date().getFullYear()]);
+  db.rooms.forEach(r => Object.keys(r.records || {}).forEach(m => set.add(+String(m).slice(0,4))));
+  db.expenses.forEach(e => { const y = +String(e.date).slice(0,4); if(y) set.add(y); });
+  return [...set].sort((a,b) => a - b);
+}
+
+function renderSummary(){
+  const years = allYears();
+  if(!years.includes(ui.year)) ui.year = years[years.length - 1];
+  const ySel = document.getElementById('yearPick');
+  ySel.innerHTML = years.map(y => `<option value="${y}">${yearLabel(y)}</option>`).join('');
+  ySel.value = ui.year;
+
+  const yStr = String(ui.year);
+  const cats = {'电费':0,'水费':0,'卫生费':0,'垃圾费':0,'其它':0};
+  let totalExpense = 0;
+  db.expenses.forEach(e => {
+    if(String(e.date).slice(0,4) !== yStr) return;
+    const amt = num(e.amount);
+    totalExpense += amt;
+    if(cats[e.category] != null) cats[e.category] += amt;
+    else cats['其它'] += amt;
+  });
+
+  let totalIncome = 0;
+  const monthData = [];
+  for(let m = 1; m <= 12; m++){
+    const ms = yStr + '-' + pad2(m);
+    const inc = monthIncome(ms);
+    const exp = monthExpense(ms);
+    totalIncome += inc;
+    monthData.push({ m, income: inc, expense: exp });
+  }
+
+  document.getElementById('sumIncome').textContent  = money(totalIncome);
+  document.getElementById('sumExpense').textContent = money(totalExpense);
+  document.getElementById('sumNet').textContent     = money(totalIncome - totalExpense);
+
+  document.getElementById('catStats').innerHTML = CATS.map(c => `
+    <div class="stat"><span>${t('catTotal', catLabel(c))}</span><b style="color:var(--blue-d)">${money(cats[c])}</b></div>
+  `).join('');
+
+  let tbody = '', sumIncomeY = 0, sumExpenseY = 0;
+  const sumCat = {'电费':0,'水费':0,'卫生费':0,'垃圾费':0,'其它':0};
+  monthData.forEach(({ m, income, expense }) => {
+    const ms = yStr + '-' + pad2(m);
+    const rowCat = {};
+    CATS.forEach(c => { rowCat[c] = monthExpense(ms, c); });
+    const knownSum = CATS.slice(0,4).reduce((s,c) => s + rowCat[c], 0);
+    rowCat['其它'] = expense - knownSum;
+    sumIncomeY += income; sumExpenseY += expense;
+    CATS.forEach(c => { sumCat[c] += rowCat[c]; });
+    const empty = (income === 0 && expense === 0);
+    tbody += `<tr class="${empty ? 'muted' : ''}">
+      <td>${m}</td>
+      <td>${income ? money(income) : '—'}</td>
+      <td>${expense ? money(expense) : '—'}</td>
+      ${CATS.map(c => `<td>${rowCat[c] ? money(rowCat[c]) : '—'}</td>`).join('')}
+    </tr>`;
+  });
+
+  document.getElementById('monthTable').innerHTML = `
+    <thead><tr>
+      <th>${t('sumMonthCol')}</th><th>${t('sumIncomeCol')}</th><th>${t('sumExpenseCol')}</th>
+      ${CATS.map(c => `<th>${catLabel(c)}</th>`).join('')}
+    </tr></thead>
+    <tbody>${tbody}</tbody>
+    <tfoot><tr>
+      <th>${t('totalLabel')}</th>
+      <th>${money(sumIncomeY)}</th>
+      <th>${money(sumExpenseY)}</th>
+      ${CATS.map(c => `<th>${money(sumCat[c])}</th>`).join('')}
+    </tr></tfoot>
+  `;
+
+  requestAnimationFrame(() => {
+    drawBarChart(monthData);
+    drawPieChart(CATS.map(c => ({ label: catLabel(c), value: cats[c], color: CAT_COLORS[c] })));
+  });
+}
+
+function fmtShort(v){
+  if(v >= 1000000) return (v/1000000).toFixed(v % 1000000 === 0 ? 0 : 1) + 'M';
+  if(v >= 1000) return (v/1000).toFixed(v % 1000 === 0 ? 0 : 1) + 'k';
+  return Math.round(v).toString();
+}
+
+function drawBarChart(monthData){
+  const canvas = document.getElementById('barChart');
+  if(!canvas) return;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if(!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const padL = 44, padR = 8, padT = 12, padB = 22;
+  const cw = W - padL - padR;
+  const ch = H - padT - padB;
+  const maxV = Math.max(1, ...monthData.map(d => Math.max(d.income, d.expense)));
+  const steps = 4;
+
+  ctx.font = '10px sans-serif';
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.fillStyle = '#94a3b8';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  for(let i = 0; i <= steps; i++){
+    const y = padT + ch - ch * i / steps;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(fmtShort(maxV * i / steps), padL - 5, y);
+  }
+
+  const groupW = cw / 12;
+  const barW = Math.max(3, Math.min(9, groupW * 0.32));
+  monthData.forEach((d, i) => {
+    const x0 = padL + groupW * i + groupW / 2;
+    const hInc = ch * d.income / maxV;
+    const hExp = ch * d.expense / maxV;
+    if(d.income > 0){ ctx.fillStyle = '#10b981'; ctx.fillRect(x0 - barW - 1, padT + ch - hInc, barW, hInc); }
+    if(d.expense > 0){ ctx.fillStyle = '#ef4444'; ctx.fillRect(x0 + 1, padT + ch - hExp, barW, hExp); }
+    ctx.fillStyle = '#64748b'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText((i + 1), x0, padT + ch + 5);
+  });
+}
+
+function drawPieChart(data){
+  const canvas = document.getElementById('pieChart');
+  if(!canvas) return;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  if(!W || !H) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const total = data.reduce((s, d) => s + d.value, 0);
+  const cx = W / 2, cy = H / 2;
+  const R = Math.min(W, H) / 2 - 18;
+  const r = R * 0.55;
+
+  if(total <= 0){
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.arc(cx, cy, r, 0, Math.PI * 2, true); ctx.fill();
+    ctx.fillStyle = '#94a3b8'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(t('sumNoExpense'), cx, cy);
+    return;
+  }
+
+  let start = -Math.PI / 2;
+  data.forEach(d => {
+    if(d.value <= 0) return;
+    const angle = (d.value / total) * Math.PI * 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, start, start + angle); ctx.closePath();
+    ctx.fillStyle = d.color; ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    start += angle;
+  });
+
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+
+  ctx.fillStyle = '#0f172a'; ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(t('chartTotalExpense'), cx, cy - 10);
+  ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = '#dc2626';
+  ctx.fillText(money(total), cx, cy + 10);
+}
+
+/* =========================================================
+   默认值同步
+========================================================= */
+function syncRecordDefaults(room, key, oldVal, newVal){
+  const map = {
+    rent: 'rent', cleanFee: 'cleanFee', waterPrice: 'waterPrice',
+    elecPrice: 'elecPrice', initElec: 'elecPrev', defaultPeople: 'waterPeople'
+  };
+  const recKey = map[key];
+  if(!recKey) return;
+  const oldS = String(oldVal ?? '').trim();
+  const newS = String(newVal ?? '').trim();
+  if(oldS === newS) return;
+  Object.keys(room.records || {}).forEach(m => {
+    const rec = room.records[m];
+    if (rec.checkedOut) return;
+    const cur = String(rec[recKey] ?? '').trim();
+    if(cur === '' || cur === oldS){
+      rec[recKey] = newVal;
+      rec.updated = Date.now();
+    }
+  });
+}
+
+/* =========================================================
+   导出 / 导入
+========================================================= */
+function exportJSON(){
+  const exportData = { users: db.users, meta: db.meta };
+  const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (LANG === 'zh' ? '房租数据备份_' : 'ข้อมูลสำรองค่าเช่า_') + todayStr() + '.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  db.meta.lastExport = Date.now(); saveDB(true); updateFabExportDot();
+  toast(t('toastExported'));
+}
+
+function downloadCSV(filename, rows){
+  const csv = '\uFEFF' + rows.map(r => r.map(v => {
+    const s = String(v ?? '');
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function exportCSV(){
+  const cu = getCurrentUser();
+  const rows = [[t('room'), t('historyMonth'), t('waterPeople'), t('waterPrice'), t('water'),
+    t('elecPrev'), t('elecCur'), t('elecPrice'), t('elec'),
+    t('rent'), t('clean'), t('otherNote'), t('otherAmount'),
+    t('lastPaidDateHint'), t('historyPaid'), t('tagCheckedOut'), t('totalLabel')]];
+  db.rooms.forEach(r => {
+    Object.keys(r.records || {}).sort().forEach(m => {
+      const rec = r.records[m];
+      const c = calcRec(rec);
+      rows.push([r.name, m, rec.waterPeople ?? '', rec.waterPrice ?? '', c.water.toFixed(2),
+        rec.elecPrev ?? '', rec.elecCur ?? '', rec.elecPrice ?? '', c.elec.toFixed(2),
+        rec.rent ?? '', rec.cleanFee ?? '', rec.otherText ?? '', rec.other ?? '',
+        rec.lastPaidDate ?? '', rec.paid ? '✓' : '—', rec.checkedOut ? '✓' : '—', c.total.toFixed(2)]);
+    });
+  });
+  const prefix = (cu ? (cu.name || '') + '_' : '') + todayStr();
+  downloadCSV((LANG === 'zh' ? '收租明细_' : 'รายละเอียดค่าเช่า_') + prefix + '.csv', rows);
+
+  setTimeout(() => {
+    const rows2 = [[t('expDate'), t('expCat'), LANG === 'zh' ? '事件/商品名称' : 'รายการ', t('expAmount')]];
+    db.expenses.slice().sort((a,b) => String(a.date).localeCompare(String(b.date))).forEach(e => {
+      rows2.push([e.date, catLabel(e.category), e.name || '', num(e.amount).toFixed(2)]);
+    });
+    downloadCSV((LANG === 'zh' ? '支出明细_' : 'รายละเอียดรายจ่าย_') + prefix + '.csv', rows2);
+  }, 300);
+
+  db.meta.lastExport = Date.now(); saveDB(true); updateFabExportDot();
+  toast(t('toastCsvExported'));
+}
+
+/* =========================================================
+   页签切换 & 全局渲染
+========================================================= */
+function renderExpensePage(){
+  renderExpMonthOptions();
+  renderExpList();
+}
+
+function updateFabExportDot(){
+  const dot = document.getElementById('fabDot');
+  if(!dot) return;
+  const last = (db.meta && db.meta.lastExport) || 0;
+  const days = (Date.now() - last) / 86400000;
+  dot.style.display = days > 30 ? 'block' : 'none';
+}
+
+function switchTab(tab){
+  ui.tab = tab;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
+
+  if(tab === 'preview') {
+    renderPreview();
+    setTimeout(() => checkUpcomingRent(), 300);
+  }
+  if(tab === 'expense')  renderExpensePage();
+  if(tab === 'summary')  renderSummary();
+}
+window.switchTab = switchTab;
+
+function renderAll(){
+  renderPreview();
+  renderExpensePage();
+  renderSummary();
+  updateTopUserLabel();
+  updateFabExportDot();
+  updateNotifDot();
+}
+
+/* =========================================================
+   事件绑定
+========================================================= */
+document.getElementById('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-tab]');
+  if(b) switchTab(b.dataset.tab);
+});
+
+document.getElementById('notifBtn').addEventListener('click', openNotificationModal);
+document.getElementById('langBtn').addEventListener('click', openLangModal);
+document.getElementById('topUserBtn').addEventListener('click', openUserSwitchModal);
+
+const fabContainer = document.getElementById('fabContainer');
+const fabMain = document.getElementById('fabMain');
+fabMain.addEventListener('click', e => {
+  e.stopPropagation();
+  fabContainer.classList.toggle('open');
+  fabMain.classList.toggle('open', fabContainer.classList.contains('open'));
+});
+document.addEventListener('click', e => {
+  if (!fabContainer.contains(e.target)) {
+    fabContainer.classList.remove('open');
+    fabMain.classList.remove('open');
+  }
+});
+fabContainer.addEventListener('click', e => {
+  const btn = e.target.closest('[data-fab-action]');
+  if (!btn) return;
+  const action = btn.dataset.fabAction;
+  fabContainer.classList.remove('open');
+  fabMain.classList.remove('open');
+  if (action === 'add-room') openRoomEditModal(null);
+  if (action === 'manage-room') openManageRoomModal();
+  if (action === 'user') openUserManageModal();
+  if (action === 'theme') openThemeModal();
+  if (action === 'printer') openPrinterModal();
+  if (action === 'data') openDataManageModal();
+});
+
+document.getElementById('previewRoomGrid').addEventListener('click', e => {
+  const printBtn = e.target.closest('[data-print-room]');
+  if (printBtn) {
+    e.stopPropagation();
+    printRentReceipt(printBtn.dataset.printRoom);
+    return;
+  }
+  const card = e.target.closest('[data-rent-room]');
+  if (card) openRentModal(card.dataset.rentRoom);
+});
+
+document.getElementById('previewMonthPicker').addEventListener('change', e => {
+  ui.month = e.target.value || curMonth();
+  renderPreview();
+});
+
+document.getElementById('expAddNewBtn').addEventListener('click', () => {
+  openExpenseEditModal(null);
+});
+
+document.getElementById('modalBody').addEventListener('input', e => {
+  if (e.target.id === 'customThemeColor') {
+    updateTheme({ primary: e.target.value });
+    document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+    return;
+  }
+  if (e.target.id === 'customBgColor') {
+    updateTheme({ bg: e.target.value });
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('active'));
+    return;
+  }
+  const f = e.target.dataset.f;
+  if (!f || e.target.disabled) return;
+  if (!ui.modalRoomId) return;
+  const room = db.rooms.find(r => r.id === ui.modalRoomId);
+  if (!room) return;
+  const rec = ensureRecord(room, ui.month);
+  rec[f] = e.target.value;
+  rec.updated = Date.now();
+  saveDB();
+  updateModalCalcs();
+});
+
+document.getElementById('modalBody').addEventListener('change', e => {
+  if (e.target.id === 'expModalCat') updateExpenseModalNameHint();
+});
+
+document.getElementById('modalBody').addEventListener('click', e => {
+  const startupPick = e.target.closest('[data-startup-pick-user]');
+  if (startupPick) { pickStartupUser(startupPick.dataset.startupPickUser); return; }
+
+  const swatch = e.target.closest('.theme-swatch');
+  if (swatch) {
+    updateTheme({ primary: swatch.dataset.themeColor, dark: swatch.dataset.themeDark });
+    document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
+    swatch.classList.add('active');
+    const custom = document.getElementById('customThemeColor');
+    if (custom) custom.value = swatch.dataset.themeColor;
+    toast(t('themeSaved'));
+    return;
+  }
+  const bgSwatch = e.target.closest('.bg-swatch');
+  if (bgSwatch) {
+    updateTheme({ bg: bgSwatch.dataset.bgColor });
+    document.querySelectorAll('.bg-swatch').forEach(s => s.classList.remove('active'));
+    bgSwatch.classList.add('active');
+    const custom = document.getElementById('customBgColor');
+    if (custom) custom.value = bgSwatch.dataset.bgColor;
+    toast(t('themeSaved'));
+    return;
+  }
+  if (e.target.id === 'resetThemeBtn') {
+    updateTheme({ primary: DEFAULT_THEME.primary, dark: DEFAULT_THEME.dark, bg: DEFAULT_THEME.bg });
+    openThemeModal();
+    toast(t('themeSaved'));
+    return;
+  }
+
+  if (e.target.id === 'requestNotifBtn') { requestNotificationPermission(); return; }
+  if (e.target.id === 'testNotifBtn') { sendSystemNotification(t('notifTestTitle'), t('notifTestBody'), 'rent-test'); return; }
+
+  if (e.target.id === 'upcomingRentOk') { closeModal(); return; }
+
+  if (e.target.id === 'expModalSave') { saveExpenseFromModal(); return; }
+  if (e.target.id === 'expModalCancel') { closeModal(); return; }
+  if (e.target.id === 'expModalDelete') { deleteExpenseFromModal(); return; }
+
+  if (e.target.id === 'btMacSave') { saveBtMacFromModal(); return; }
+  if (e.target.id === 'btMacCancel') { closeModal(); return; }
+  if (e.target.id === 'btMacTest') { printTestPage(); return; }
+
+  const rentAct = e.target.closest('[data-rent-act]');
+  if (rentAct) {
+    const a = rentAct.dataset.rentAct;
+    if (a === 'toggle-paid') togglePaidModal();
+    if (a === 'copy-last') copyLastMonthModal();
+    if (a === 'history') showHistoryModal();
+    if (a === 'checkout') checkoutRoomModal();
+    if (a === 'checkin') checkinRoomModal();
+    return;
+  }
+
+  const langItem = e.target.closest('[data-pick-lang]');
+  if (langItem) { setLang(langItem.dataset.pickLang); return; }
+  const pick = e.target.closest('[data-pick-user]');
+  if(pick){ switchUser(pick.dataset.pickUser); closeModal(); return; }
+  if (e.target.closest('[data-open-user-manage]')) { openUserManageModal(); return; }
+  const sw = e.target.closest('[data-switch-user]');
+  if(sw){ switchUser(sw.dataset.switchUser); return; }
+  const rn = e.target.closest('[data-rename-user]');
+  if(rn){ renameUser(rn.dataset.renameUser); return; }
+  const dl = e.target.closest('[data-del-user]');
+  if(dl){ deleteUser(dl.dataset.delUser); return; }
+  if (e.target.id === 'modalAddUserBtn') { addUser(); return; }
+
+  if (e.target.id === 'modalExportJson') { exportJSON(); return; }
+  if (e.target.id === 'modalExportCsv') { exportCSV(); return; }
+  if (e.target.id === 'modalImportJson') { document.getElementById('globalImportFile').click(); return; }
+  if (e.target.id === 'modalClearData') {
+    if(!confirm(t('confirmClear1'))) return;
+    if(!confirm(t('confirmClear2'))) return;
+    const nu = { id: uid(), name: t('defaultUserName'), rooms: [], expenses: [] };
+    db = { users: [nu], currentUserId: nu.id, meta: { lastExport: 0 }, rooms: nu.rooms, expenses: nu.expenses };
+    saveDB(true);
+    ui.editingRoomModalId = null; ui.editingExpenseModalId = null; ui.modalRoomId = null;
+    closeModal();
+    renderAll();
+    toast(t('toastCleared'));
+    return;
+  }
+
+  if (e.target.id === 'modalAddRoomBtn') { openRoomEditModal(null); return; }
+  const editRoomBtn = e.target.closest('[data-edit-room]');
+  if (editRoomBtn) { openRoomEditModal(editRoomBtn.dataset.editRoom); return; }
+  const moveBtn = e.target.closest('[data-move-room]');
+  if (moveBtn) {
+    const id = moveBtn.dataset.moveRoom;
+    const dir = +moveBtn.dataset.dir;
+    const idx = db.rooms.findIndex(r => r.id === id);
+    if (idx < 0) return;
+    const target = idx + dir;
+    if (target < 0 || target >= db.rooms.length) return;
+    [db.rooms[idx], db.rooms[target]] = [db.rooms[target], db.rooms[idx]];
+    saveDB();
+    renderManageRoomListInModal();
+    renderPreview();
+    return;
+  }
+  const delRoomBtn = e.target.closest('[data-del-room]');
+  if (delRoomBtn) {
+    const room = db.rooms.find(r => r.id === delRoomBtn.dataset.delRoom);
+    if(!room) return;
+    const monthCount = Object.keys(room.records || {}).length;
+    if(!confirm(t('confirmDeleteRoomWithRecords', room.name, monthCount))) return;
+    db.rooms = db.rooms.filter(r => r.id !== room.id);
+    saveDB();
+    renderManageRoomListInModal();
+    renderPreview();
+    renderSummary();
+    toast(t('toastRoomDeleted'));
+    return;
+  }
+
+  const goto = e.target.closest('[data-goto-month]');
+  if(goto){
+    ui.month = goto.dataset.gotoMonth;
+    closeModal();
+    renderPreview();
+    return;
+  }
+
+  if (e.target.id === 'modalRoomSave') { saveRoomFromModal(); return; }
+  if (e.target.id === 'modalRoomCancel') { closeModal(); return; }
+  if (e.target.id === 'modalRoomDelete') { deleteRoomFromModal(); return; }
+});
+
+document.getElementById('markAllPaid').addEventListener('click', markAllPaid);
+document.getElementById('modalClose').addEventListener('click', closeModal);
+document.getElementById('modal').addEventListener('click', e => {
+  if(e.target.id === 'modal') {
+    if (startupUserSelecting) return;
+    closeModal();
+  }
+});
+
+document.getElementById('expMonthFilter').addEventListener('change', e => { ui.expMonthFilter = e.target.value; renderExpList(); });
+document.getElementById('expCatFilter').addEventListener('change', e => { ui.expCatFilter = e.target.value; renderExpList(); });
+
+document.getElementById('expList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del-exp]');
+  if(del){
+    const item = db.expenses.find(x => x.id === del.dataset.delExp);
+    if(!item) return;
+    const shownName = item.name || catLabel(item.category);
+    if(!confirm(t('confirmDelExp', shownName, money(num(item.amount))))) return;
+    db.expenses = db.expenses.filter(x => x.id !== item.id);
+    saveDB();
+    renderExpMonthOptions(); renderExpList();
+    if(ui.tab === 'summary') renderSummary();
+    return;
+  }
+  const edit = e.target.closest('[data-edit-exp]');
+  if(edit){
+    const item = db.expenses.find(x => x.id === edit.dataset.editExp);
+    if(item) openExpenseEditModal(item.id);
+  }
+});
+
+document.getElementById('yearPick').addEventListener('change', e => { ui.year = +e.target.value; renderSummary(); });
+window.addEventListener('resize', () => { if(ui.tab === 'summary') renderSummary(); });
+
+document.getElementById('globalImportFile').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const d = JSON.parse(reader.result);
+      if (Array.isArray(d.users)) {
+        if (!confirm(t('confirmImportAllUsers'))) { e.target.value = ''; return; }
+        const newUsers = d.users.map(u => {
+          if (!u.id) u.id = uid();
+          if (!u.name) u.name = t('defaultUserName');
+          if (!Array.isArray(u.rooms)) u.rooms = [];
+          if (!Array.isArray(u.expenses)) u.expenses = [];
+          u.rooms.forEach(r => {
+            if (!r.records || typeof r.records !== 'object') r.records = {};
+            if (r.checkinDate == null) r.checkinDate = '';
+            if (r.defaultPeople == null) r.defaultPeople = '';
+            if (r.initElec == null) r.initElec = '';
+            if (r.checkoutDate == null) r.checkoutDate = '';
+            if (r.checkoutMonth == null) r.checkoutMonth = '';
+          });
+          return u;
+        });
+        if (!newUsers.length) throw new Error(t('dataFormatError'));
+        db.users = newUsers;
+        db.meta = (d.meta && typeof d.meta === 'object') ? d.meta : { lastExport: 0 };
+        if (!db.users.find(u => u.id === db.currentUserId)) db.currentUserId = db.users[0].id;
+        const cu = db.users.find(u => u.id === db.currentUserId);
+        db.rooms = cu.rooms; db.expenses = cu.expenses;
+      } else {
+        if (!Array.isArray(d.rooms) && !Array.isArray(d.expenses)) throw new Error(t('dataFormatError'));
+        const curUser = getCurrentUser();
+        const wantMerge = confirm(t('mergeTitle'));
+        if (!wantMerge) {
+          if (!confirm(t('overwriteConfirm'))) { e.target.value = ''; return; }
+          curUser.rooms = Array.isArray(d.rooms) ? d.rooms : [];
+          curUser.expenses = Array.isArray(d.expenses) ? d.expenses : [];
+        } else {
+          (d.rooms || []).forEach(nr => {
+            const exist = curUser.rooms.find(r => String(r.name).trim() === String(nr.name).trim());
+            if (!exist) { curUser.rooms.push(nr); return; }
+            Object.keys(nr.records || {}).forEach(m => {
+              if (!exist.records[m]) exist.records[m] = nr.records[m];
+            });
+            ['rent','cleanFee','waterPrice','elecPrice','initElec','checkinDate','defaultPeople','checkoutDate','checkoutMonth'].forEach(k => {
+              if ((exist[k] === '' || exist[k] == null) && nr[k] != null) exist[k] = nr[k];
+            });
+          });
+          (d.expenses || []).forEach(ne => {
+            if (!curUser.expenses.some(e => e.id === ne.id)) curUser.expenses.push(ne);
+          });
+        }
+        curUser.rooms.forEach(r => {
+          if (!r.records || typeof r.records !== 'object') r.records = {};
+          if (r.checkinDate == null) r.checkinDate = '';
+          if (r.defaultPeople == null) r.defaultPeople = '';
+          if (r.initElec == null) r.initElec = '';
+          if (r.checkoutDate == null) r.checkoutDate = '';
+          if (r.checkoutMonth == null) r.checkoutMonth = '';
+        });
+        db.rooms = curUser.rooms; db.expenses = curUser.expenses;
+      }
+      saveDB(true);
+      ui.editingRoomModalId = null;
+      closeModal();
+      renderAll();
+      toast(t('toastImported'));
+    }catch(err){
+      alert(t('alertImportFail', err.message));
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+(function init(){
+  const saved = getSavedTheme();
+  applyTheme(saved.primary, saved.dark, saved.bg);
+
+  applyI18n();
+  renderAll();
+  switchTab('preview');
+  openStartupUserModal();
+
+  // 尝试初始化打印机 SDK（不强制连接）
+  if (typeof jsBridge !== 'undefined' && jsBridge.xprinter) {
+    initXprinter(function(ok){ console.log('XPrinter SDK ready:', ok); });
+  }
+})();
+</script>
+</body>
+</html>
