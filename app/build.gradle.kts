@@ -66,6 +66,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.fragment.ktx)
     implementation(libs.androidx.navigation.ui.ktx)
+
+    // ★ 芯烨热敏打印机 SDK（本地 jar 文件，位于 app/libs/PosPrinterSDK.jar）
+    implementation(files("libs/PosPrinterSDK.jar"))
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
