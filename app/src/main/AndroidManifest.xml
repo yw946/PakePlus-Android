@@ -23,6 +23,16 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.webkit.PermissionRequest" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- ★ 蓝牙权限（芯烨热敏打印机）★ -->
+    <!-- Android 11 及以下 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <!-- Android 12+ 运行时权限 -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+
     <!-- 允许打开哪些外部应用   -->
     <queries>
         <!-- 允许查询并打开系统拨号器（Android 11+ 包可见性） -->
@@ -48,7 +58,7 @@
         <package android:name="com.eg.android.AlipayGphone" />
         <package android:name="com.taobao.taobao" />
         <package android:name="com.jingdong.app.mall" />
-        
+
 
         <!-- 浏览器/地图/其他 -->
         <package android:name="com.android.chrome" />
@@ -65,6 +75,10 @@
         android:theme="@style/Theme.PakePlus"
         android:usesCleartextTraffic="true"
         tools:targetApi="31">
+
+        <!-- ★ 芯烨打印 SDK 必须的后台 Service（必须在 application 内部）★ -->
+        <service android:name="net.posprinter.service.PosprinterService" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
