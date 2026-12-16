@@ -263,6 +263,9 @@ class MainActivity : AppCompatActivity() {
         // 为 blob: 链接下载注入 JS 接口
         webView.addJavascriptInterface(JsInterface(this), "JsBridge")
 
+        // ★ 注入芯烨蓝牙打印桥接对象，前端通过 jsBridge.xprinter.* 访问
+        webView.addJavascriptInterface(XPrinterBridge(webView), "jsBridge")
+
         // inject js
         webView.webViewClient = MyWebViewClient(debug)
 
@@ -325,6 +328,9 @@ class MainActivity : AppCompatActivity() {
         // load webUrl or file:///android_asset/index.html
         webView.loadUrl(webUrl)
 
+        // ★ Android 12+ 运行时请求蓝牙权限（蓝牙扫描/连接芯烨打印机需要）
+        requestBluetoothPermissionsIfNeeded()
+
 //        binding = ActivityMainBinding.inflate(layoutInflater)
 //        setContentView(R.layout.single_main)
 
@@ -349,6 +355,30 @@ class MainActivity : AppCompatActivity() {
 //        )
 //        setupActionBarWithNavController(navController, appBarConfiguration)
 //        navView.setupWithNavController(navController)
+    }
+
+    /**
+     * Android 12 (API 31) 及以上蓝牙扫描/连接属于运行时权限，需要动态请求。
+     * Android 11 及以下 BLUETOOTH / BLUETOOTH_ADMIN 是安装时权限，无需运行时请求。
+     */
+    private fun requestBluetoothPermissionsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val needed = mutableListOf<String>()
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                needed.add(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_SCAN)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                needed.add(Manifest.permission.BLUETOOTH_SCAN)
+            }
+            if (needed.isNotEmpty()) {
+                // 请求码 1001 任意即可，不使用回调结果（权限缺失时芯烨桥接会在调用时返回失败）
+                requestPermissions(needed.toTypedArray(), 1001)
+            }
+        }
     }
 
 
@@ -786,7 +816,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * 判断一个 URL 是否是“常见文件类型”，用于自动触发下载
+     * 判断一个 URL 是否是"常见文件类型"，用于自动触发下载
      */
     private fun isDownloadableFileUrl(url: String): Boolean {
         val checkUrl = url.substringBefore("?").substringBefore("#").lowercase()
@@ -839,7 +869,7 @@ class MainActivity : AppCompatActivity() {
                     showTopToast(this@MainActivity, "已禁用拨打电话功能", Toast.LENGTH_SHORT)
                     return true
                 }
-                // Android 11+ 上 resolveActivity 可能因“包可见性”返回 null，即使系统存在拨号器；
+                // Android 11+ 上 resolveActivity 可能因"包可见性"返回 null，即使系统存在拨号器；
                 // 这里直接尝试启动并捕获异常更可靠。
                 return try {
                     val intent = Intent(Intent.ACTION_DIAL, fixedUrl.toUri())
