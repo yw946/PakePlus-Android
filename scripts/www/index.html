@@ -341,6 +341,32 @@ tbody tr.muted td{color:#cbd5e1}
   .prc-badge{font-size:9px;padding:1px 4px}
   .modal-box{max-height:88vh}
 }
+
+/* ===== 打印预览 / 收据模板 ===== */
+.print-preview-stage{background:#e2e8f0;border-radius:12px;padding:14px 10px;
+  display:flex;justify-content:center;max-height:46vh;overflow:auto}
+.print-preview-paper{width:224px;max-width:100%;background:#fff;border-radius:4px;
+  box-shadow:0 4px 16px rgba(15,23,42,.18);overflow:hidden;transition:width .18s}
+.print-preview-paper.p80{width:312px}
+.print-preview-frame{display:block;width:100%;height:300px;border:none;background:#fff}
+.pp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.paper-select{display:flex;gap:6px}
+.paper-select .btn{padding:7px 12px;font-size:13px}
+.pp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.pp-actions .btn{padding:11px 8px;font-size:14px}
+.pp-meta{font-size:12px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+.tpl-block{margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.tpl-block:last-of-type{border-bottom:none;padding-bottom:0;margin-bottom:0}
+.tpl-block .theme-section-label{margin-bottom:8px}
+.tpl-fields{display:flex;flex-direction:column;gap:10px}
+.chk-row{display:flex;flex-wrap:wrap;gap:9px 16px;margin-top:8px}
+.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer;white-space:nowrap}
+.chk input[type="checkbox"]{width:16px;height:16px;min-width:16px;padding:0;margin:0;
+  accent-color:var(--blue);cursor:pointer}
+textarea{font-family:inherit;font-size:14px;border:1px solid #cbd5e1;border-radius:9px;
+  padding:9px 10px;width:100%;resize:vertical;background:#fff;color:var(--text);outline:none;
+  transition:.15s;line-height:1.5}
+textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 </style>
 </head>
 <body>
@@ -446,6 +472,7 @@ tbody tr.muted td{color:#cbd5e1}
   <button class="fab-action" data-fab-action="user"><span class="fab-icon">👥</span><span data-i18n="fabUser">用户管理</span></button>
   <button class="fab-action" data-fab-action="theme"><span class="fab-icon">🎨</span><span data-i18n="fabTheme">自定义颜色</span></button>
   <button class="fab-action" data-fab-action="printer"><span class="fab-icon">🖨</span><span data-i18n="fabPrinter">打印机设置</span></button>
+  <button class="fab-action" data-fab-action="print-template"><span class="fab-icon">🧾</span><span data-i18n="fabPrintTpl">收据模板</span></button>
   <button class="fab-action" data-fab-action="data"><span class="fab-icon">💾</span><span data-i18n="fabData">数据管理</span></button>
   <button class="fab-main" id="fabMain" title="更多">
     <span class="fab-icon">⚙️</span>
@@ -468,6 +495,83 @@ tbody tr.muted td{color:#cbd5e1}
 <input type="file" id="globalImportFile" accept=".json,application/json" hidden>
 
 <script>
+/* =========================================================
+   ★ 第 5 步：回调协议适配脚本
+   把前端 jsBridge.xprinter.(init|connectBtPort|checkLinkedState|writeSendData)
+   的调用签名（带回调函数）适配到 Kotlin XPrinterBridge 的调用方式
+   （无返回、结果通过 window.__xprinterCallback(method, success, message) 回调）
+========================================================= */
+(function() {
+    // 如果原生桥接对象不存在（例如在浏览器里打开），直接退出
+    if (typeof jsBridge === 'undefined' || !jsBridge) return;
+
+    // 找到 nativeBridge（PakePlus 注入的 XPrinterBridge 实例）
+    var nativeBridge = jsBridge;
+    if (typeof jsBridge.getXprinter === 'function') {
+        try { nativeBridge = jsBridge.getXprinter() || jsBridge; } catch(e) {}
+    }
+
+    // 回调分发器
+    var pending = {};
+    window.__xprinterCallback = function(method, success, message) {
+        var cb = pending[method];
+        if (cb) {
+            delete pending[method];
+            try { cb(success, message || ''); } catch(e) { console.error(e); }
+        }
+    };
+
+    var compat = {
+        init: function(cb) {
+            if (cb) pending['init'] = cb;
+            try { nativeBridge.init(); } catch(e) { if (cb) cb(false, e.message || ''); }
+        },
+        connectBtPort: function(opts, cb) {
+            if (cb) pending['connectBtPort'] = cb;
+            var addr = (opts && opts.address) || '';
+            try { nativeBridge.connectBtPort(addr); } catch(e) { if (cb) cb(false, e.message || ''); }
+        },
+        checkLinkedState: function(cb) {
+            if (cb) pending['checkLinkedState'] = cb;
+            try { nativeBridge.checkLinkedState(); } catch(e) { if (cb) cb(false, e.message || ''); }
+        },
+        writeSendData: function(opts, cb) {
+            if (cb) pending['writeSendData'] = cb;
+            var hex = (opts && opts.datas && opts.datas[0]) || '';
+            try { nativeBridge.writeSendData(hex); } catch(e) { if (cb) cb(false, e.message || ''); }
+        }
+    };
+
+    // 把 compat 挂到 jsBridge.xprinter
+    var attached = false;
+    try {
+        jsBridge.xprinter = compat;
+        attached = (jsBridge.xprinter === compat);
+    } catch(e) { attached = false; }
+
+    if (!attached) {
+        try {
+            Object.defineProperty(jsBridge, 'xprinter', {
+                value: compat, configurable: true, writable: true
+            });
+            attached = (jsBridge.xprinter === compat);
+        } catch(e) { attached = false; }
+    }
+
+    if (!attached) {
+        // 最后手段：用包装对象替换整个 jsBridge
+        var wrapper = {
+            xprinter: compat,
+            // 保留可能的原方法（如下载相关）
+            downloadBase64File: jsBridge.downloadBase64File,
+            openUrl: jsBridge.openUrl,
+            isAndroid: jsBridge.isAndroid,
+            isApp: jsBridge.isApp
+        };
+        window.jsBridge = wrapper;
+    }
+})();
+
 /* =========================================================
    I18N 字典
 ========================================================= */
@@ -608,16 +712,44 @@ const I18N = {
     expModalDeleteBtn: '删除',
     /* 打印相关 */
     printBtn: '打印', printOk: '✓ 已发送打印指令',
-    printFail: '打印失败，请检查蓝牙连接',
-    printNotConnected: '请先设置打印机蓝牙地址',
+    printFail: '打印失败，请检查连接',
+    printNotConnected: '请先设置打印方式或蓝牙地址',
     printReconnecting: '正在连接打印机…',
+    printSystemTitle: '打印收据',
+    printSystemOk: '已调用系统打印',
+    printSystemFail: '调用系统打印失败',
     btMacLabel: '打印机蓝牙地址',
     btMacPlaceholder: '例如 10:23:81:8E:FD:65',
     btMacHint: '在手机蓝牙设置中找到打印机的 MAC 地址（Android），或使用 LightBlue 等工具查看。iOS 上请填系统分配的设备 UUID。',
-    btMacSaved: '✓ 已保存蓝牙地址',
+    btMacSaved: '✓ 已保存打印设置',
     btMacEmpty: '请输入蓝牙地址',
     printerTitle: '打印机设置',
-    printerTestBtn: '打印测试页'
+    printerTestBtn: '测试打印',
+    printerMethodLabel: '打印方式',
+    printerMethodBluetooth: '蓝牙打印',
+    printerMethodSystem: '有线打印',
+    printerMethodHint: '蓝牙打印：手机连接蓝牙热敏打印机；有线打印：电脑通过 USB 连接打印机，会弹出系统打印对话框。',
+    systemPrintHint: '点击"打印"会打开系统打印对话框，选择你电脑上已安装的 XPrinter 热敏打印机即可。请确保已安装打印机驱动。',
+    systemPrintOkHint: '已在系统打印对话框中打开，请确认打印机后点击"打印"',
+    fabPrintTpl: '收据模板',
+    ppTitle: '打印预览', ppEditTpl: '编辑模板', ppPrintSys: '🖥 系统打印', ppPrintBt: '📱 蓝牙打印',
+    ppHint: '预览效果即打印效果。切换纸张或修改模板后会自动保存，下次打开沿用。',
+    tplTitle: '收据模板设置', tplBasic: '标题与落款', tplFields: '显示内容', tplStyle: '字体与字号',
+    tplPaperSize: '纸张宽度',
+    tplTitleField: '收据标题', tplSubtitleField: '副标题（可留空）',
+    tplFooterField: '落款 / 结束语', tplNoteField: '补充说明（可留空，可换行）',
+    tplNotePh: '如：押金 500 元，退房时结算',
+    tplShowRoom: '房间号', tplShowMonth: '月份', tplShowDate: '打印日期',
+    tplShowDetail: '电费显示起止度数',
+    tplFontMono: '等宽小票', tplFontSans: '黑体',
+    tplSizeSmall: '小', tplSizeNormal: '标准', tplSizeLarge: '大',
+    tplPaperHint: '58mm 适合手机蓝牙热敏打印机；80mm 适合小票机或宽幅打印。',
+    tplReset: '恢复默认', tplSaveBtn: '保存并预览', tplSaved: '✓ 模板已保存',
+    tplResetDone: '✓ 已恢复默认模板', tplPreviewFirst: '请先选择房间打开打印预览',
+    rcptTitleDefault: '房屋租赁收据', rcptSubtitleDefault: 'RENT RECEIPT', rcptFooterDefault: '谢谢惠顾',
+    rcptRoom: '房间', rcptMonth: '月份', rcptDate: '日期', rcptTotal: '合计',
+    rcptRent: '房租', rcptClean: '卫生费', rcptOther: '其它', rcptNote: '备注',
+    rcptElecMeter: '电表', rcptDegree: '度'
   },
   th: {
     appTitle: 'ระบบจัดการค่าเช่า',
@@ -754,21 +886,49 @@ const I18N = {
     notifHint: 'เมื่อเปิดแล้ว แม้แอปอยู่ในพื้นหลัง จะแจ้งเตือนในแถบแจ้งเตือนของระบบเมื่อใกล้ถึงวันเก็บค่าเช่า',
     expModalDeleteBtn: 'ลบ',
     printBtn: 'พิมพ์', printOk: '✓ ส่งคำสั่งพิมพ์แล้ว',
-    printFail: 'พิมพ์ไม่สำเร็จ ตรวจสอบการเชื่อมต่อบลูทูธ',
-    printNotConnected: 'กรุณาตั้งค่าที่อยู่บลูทูธของเครื่องพิมพ์ก่อน',
+    printFail: 'พิมพ์ไม่สำเร็จ ตรวจสอบการเชื่อมต่อ',
+    printNotConnected: 'กรุณาตั้งค่าการพิมพ์ก่อน',
     printReconnecting: 'กำลังเชื่อมต่อเครื่องพิมพ์…',
+    printSystemTitle: 'พิมพ์ใบเสร็จ',
+    printSystemOk: 'เรียกใช้การพิมพ์ของระบบแล้ว',
+    printSystemFail: 'เรียกใช้การพิมพ์ของระบบไม่สำเร็จ',
     btMacLabel: 'ที่อยู่บลูทูธของเครื่องพิมพ์',
     btMacPlaceholder: 'เช่น 10:23:81:8E:FD:65',
     btMacHint: 'หา MAC address ของเครื่องพิมพ์ในการตั้งค่าบลูทูธ (Android) หรือใช้เครื่องมือเช่น LightBlue (iOS ให้ใช้ UUID)',
-    btMacSaved: '✓ บันทึกที่อยู่บลูทูธแล้ว',
+    btMacSaved: '✓ บันทึกการตั้งค่าแล้ว',
     btMacEmpty: 'กรุณากรอกที่อยู่บลูทูธ',
     printerTitle: 'ตั้งค่าเครื่องพิมพ์',
-    printerTestBtn: 'พิมพ์หน้าทดสอบ'
+    printerTestBtn: 'ทดสอบการพิมพ์',
+    printerMethodLabel: 'วิธีการพิมพ์',
+    printerMethodBluetooth: 'บลูทูธ',
+    printerMethodSystem: 'พิมพ์ผ่านระบบ',
+    printerMethodHint: 'บลูทูธ: มือถือเชื่อมต่อเครื่องพิมพ์บลูทูธ / พิมพ์ผ่านระบบ: คอมพิวเตอร์ต่อเครื่องพิมพ์ผ่าน USB จะเปิดไดอะล็อกการพิมพ์ของระบบ',
+    systemPrintHint: 'กด "พิมพ์" จะเปิดไดอะล็อกการพิมพ์ของระบบ เลือกเครื่องพิมพ์ XPrinter ที่ติดตั้งในคอมพิวเตอร์ กรุณาติดตั้งไดรเวอร์ก่อน',
+    systemPrintOkHint: 'เปิดไดอะล็อกการพิมพ์ของระบบแล้ว กรุณาเลือกเครื่องพิมพ์และกด "พิมพ์"',
+    fabPrintTpl: 'แม่แบบใบเสร็จ',
+    ppTitle: 'ตัวอย่างก่อนพิมพ์', ppEditTpl: 'แก้ไขแม่แบบ', ppPrintSys: '🖥 พิมพ์ผ่านระบบ', ppPrintBt: '📱 พิมพ์บลูทูธ',
+    ppHint: 'ตัวอย่างนี้คือผลการพิมพ์จริง เปลี่ยนขนาดกระดาษหรือแก้แม่แบบแล้วระบบบันทึกอัตโนมัติ',
+    tplTitle: 'ตั้งค่าแม่แบบใบเสร็จ', tplBasic: 'หัวเรื่องและท้ายใบ', tplFields: 'เนื้อหาที่แสดง', tplStyle: 'ฟอนต์และขนาด',
+    tplPaperSize: 'ความกว้างกระดาษ',
+    tplTitleField: 'หัวเรื่องใบเสร็จ', tplSubtitleField: 'หัวเรื่องรอง (เว้นได้)',
+    tplFooterField: 'ข้อความปิดท้าย', tplNoteField: 'หมายเหตุเพิ่มเติม (เว้นได้)',
+    tplNotePh: 'เช่น เงินประกัน 500 บาท',
+    tplShowRoom: 'เลขห้อง', tplShowMonth: 'เดือน', tplShowDate: 'วันที่พิมพ์',
+    tplShowDetail: 'แสดงเลขมิเตอร์ไฟ',
+    tplFontMono: 'โมโนสเปซ', tplFontSans: 'ซานส์',
+    tplSizeSmall: 'เล็ก', tplSizeNormal: 'ปกติ', tplSizeLarge: 'ใหญ่',
+    tplPaperHint: '58mm เหมาะกับเครื่องพิมพ์บลูทูธ / 80mm เหมาะกับเครื่องพิมพ์ใบเสร็จทั่วไป',
+    tplReset: 'คืนค่าเริ่มต้น', tplSaveBtn: 'บันทึกและดูตัวอย่าง', tplSaved: '✓ บันทึกแม่แบบแล้ว',
+    tplResetDone: '✓ คืนค่าแม่แบบเริ่มต้นแล้ว', tplPreviewFirst: 'กรุณาเลือกห้องเพื่อดูตัวอย่างก่อน',
+    rcptTitleDefault: 'ใบเสร็จค่าเช่า', rcptSubtitleDefault: 'RENT RECEIPT', rcptFooterDefault: 'ขอบคุณ',
+    rcptRoom: 'ห้อง', rcptMonth: 'เดือน', rcptDate: 'วันที่', rcptTotal: 'รวม',
+    rcptRent: 'ค่าเช่า', rcptClean: 'ค่าทำความสะอาด', rcptOther: 'อื่นๆ', rcptNote: 'หมายเหตุ',
+    rcptElecMeter: 'มิเตอร์ไฟ', rcptDegree: 'หน่วย'
   }
 };
 
 /* =========================================================
-   主题色
+   主题色 & 常量
 ========================================================= */
 const THEME_KEY = 'rent_manager_theme';
 const THEME_PRESETS = [
@@ -790,6 +950,7 @@ const BG_PRESETS = [
 const DEFAULT_THEME = { primary: '#2563eb', dark: '#1d4ed8', bg: '#f1f5f9' };
 const UPCOMING_POPUP_KEY = 'rent_last_upcoming_popup';
 const BT_MAC_KEY = 'rent_bt_mac';
+const PRINT_METHOD_KEY = 'rent_print_method';  // 'bluetooth' | 'system'
 
 function darkenHex(hex, factor = 0.82){
   hex = String(hex || '').replace('#','');
@@ -941,6 +1102,8 @@ function closeModal(){
   if (startupUserSelecting) return;
   const hadRent = !!ui.modalRoomId;
   ui.modalRoomId = null;
+  ui.previewRoomId = null;
+  tplDraft = null;
   ui.editingExpenseModalId = null;
   document.getElementById('modal').classList.remove('show');
   document.getElementById('modalClose').style.display = '';
@@ -1710,6 +1873,7 @@ function renderRentModalContent(){
         <button type="button" class="btn" data-rent-act="copy-last" ${hasPrev ? '' : 'disabled'} style="flex:1">${t('btnCopyLast')}</button>
         <button type="button" class="btn ghost" data-rent-act="history" style="flex:1">${t('btnHistory')}</button>
       </div>
+      <button type="button" class="btn" data-rent-act="print" style="width:100%;margin-top:8px">🖨 ${t('ppTitle')}</button>
       ${actionBtnHtml}
     </div>
     <div class="card">
@@ -1879,6 +2043,384 @@ function showHistoryModal(){
 }
 
 /* =========================================================
+   打印方式存储
+========================================================= */
+function getPrintMethod(){
+  const v = localStorage.getItem(PRINT_METHOD_KEY);
+  return (v === 'system' || v === 'bluetooth') ? v : 'bluetooth';
+}
+function setPrintMethod(method){
+  if (method !== 'system' && method !== 'bluetooth') return;
+  try { localStorage.setItem(PRINT_METHOD_KEY, method); } catch(e){}
+}
+
+/* =========================================================
+   收据模板（可编辑的打印页面）
+========================================================= */
+const PRINT_TPL_KEY = 'rent_print_tpl_v1';
+const DEFAULT_PRINT_TPL = {
+  paper: '58', font: 'mono', scale: 'normal',
+  title: '', subtitle: '', footer: '', note: '',
+  showRoom: true, showMonth: true, showDate: true,
+  showWater: true, showElec: true, showRent: true, showClean: true, showOther: true,
+  showElecDetail: false
+};
+
+function getPrintTpl(){
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(PRINT_TPL_KEY) || '{}') || {}; } catch(e){ saved = {}; }
+  return Object.assign({}, DEFAULT_PRINT_TPL, saved);
+}
+function savePrintTpl(tpl){
+  try { localStorage.setItem(PRINT_TPL_KEY, JSON.stringify(tpl)); } catch(e){}
+}
+function resetPrintTpl(){
+  try { localStorage.removeItem(PRINT_TPL_KEY); } catch(e){}
+}
+function tplTitle(tpl){ return (tpl.title || '').trim() || t('rcptTitleDefault'); }
+function tplSubtitle(tpl){ return (tpl.subtitle || '').trim() || t('rcptSubtitleDefault'); }
+function tplFooter(tpl){ return (tpl.footer || '').trim() || t('rcptFooterDefault'); }
+function rcptFmt(n){
+  return (Math.round((num(n) + Number.EPSILON) * 100) / 100).toFixed(2);
+}
+
+/* 把一条记录整理成收据行，供预览、系统打印、蓝牙打印共用 */
+function receiptRows(room, rec, monthStr, tplIn){
+  const tpl = tplIn || getPrintTpl();
+  const c = calcRec(rec);
+  const rows = [];
+  const add = (label, value, cls) => rows.push({ label, value, cls: cls || '' });
+  if (tpl.showRoom) add(t('rcptRoom'), room.name);
+  if (tpl.showMonth) add(t('rcptMonth'), monthStr);
+  if (tpl.showWater) add(t('catWater'), rcptFmt(c.water));
+  if (tpl.showElec) {
+    add(t('catElec'), rcptFmt(c.elec));
+    if (tpl.showElecDetail) {
+      const hasCur = rec.elecCur !== '' && rec.elecCur != null;
+      const prev = (rec.elecPrev === '' || rec.elecPrev == null) ? '0' : rec.elecPrev;
+      const curTxt = hasCur ? String(rec.elecCur) : '—';
+      const usedTxt = hasCur ? rcptFmt(num(rec.elecCur) - num(rec.elecPrev)) + ' ' + t('rcptDegree') : '';
+      add('　' + t('rcptElecMeter') + ' ' + prev + ' → ' + curTxt, usedTxt, 'sub');
+    }
+  }
+  if (tpl.showRent) add(t('rcptRent'), rcptFmt(c.rent));
+  if (tpl.showClean) add(t('rcptClean'), rcptFmt(c.clean));
+  if (tpl.showOther && (c.other > 0 || String(rec.otherText || '').trim())) add(t('rcptOther'), rcptFmt(c.other));
+  return { tpl, c, rows };
+}
+
+/* 生成收据文档；preview=true 时宽度自适应预览框，其余按纸张宽度 */
+function buildReceiptDoc(room, rec, monthStr, opts){
+  opts = opts || {};
+  const preview = !!opts.preview;
+  const data = receiptRows(room, rec, monthStr, opts.tpl);
+  const tpl = data.tpl, c = data.c, rows = data.rows;
+  const mm = tpl.paper === '80' ? 80 : 58;
+  const base = { small: 11, normal: 12, large: 14 }[tpl.scale] || 12;
+  const small = Math.max(9, base - 2);
+  const big = base + 3;
+  const family = tpl.font === 'sans'
+    ? "'PingFang SC','Microsoft YaHei','Noto Sans Thai',sans-serif"
+    : "'Courier New','SimSun',monospace";
+
+  let body = '';
+  body += '<div class="title">' + esc(tplTitle(tpl)) + '</div>';
+  body += '<div class="subtitle">' + esc(tplSubtitle(tpl)) + '</div>';
+  body += '<div class="line"></div>';
+  rows.forEach(r => {
+    body += '<div class="row ' + r.cls + '"><span>' + esc(r.label) + '</span><span>' + esc(r.value) + '</span></div>';
+  });
+  body += '<div class="line"></div>';
+  body += '<div class="row big"><span>' + esc(t('rcptTotal')) + '</span><span>' + rcptFmt(c.total) + '</span></div>';
+  if (tpl.showDate) {
+    body += '<div class="line"></div>';
+    body += '<div class="row"><span>' + esc(t('rcptDate')) + '</span><span>' + esc(todayStr()) + '</span></div>';
+  }
+  if (tpl.showOther && String(rec.otherText || '').trim()) {
+    body += '<div class="note">' + esc(t('rcptNote')) + '：' + esc(String(rec.otherText).trim()) + '</div>';
+  }
+  if (String(tpl.note || '').trim()) {
+    body += '<div class="note">' + esc(String(tpl.note).trim()) + '</div>';
+  }
+  body += '<div class="footer">' + esc(tplFooter(tpl)) + '</div>';
+
+  const bodyWidth = preview ? '100%' : mm + 'mm';
+  const bodyPad = preview ? '12px 14px 16px' : '3mm';
+  const css = [
+    '@page{size:' + mm + 'mm auto;margin:0}',
+    '*{box-sizing:border-box}',
+    'html,body{margin:0;padding:0}',
+    'body{font-family:' + family + ';font-size:' + base + 'px;line-height:1.45;color:#000;width:' + bodyWidth + ';padding:' + bodyPad + '}',
+    '.title{font-size:' + (big + 1) + 'px;font-weight:700;text-align:center;letter-spacing:1px}',
+    '.subtitle{font-size:' + small + 'px;text-align:center;color:#333;letter-spacing:1px;margin-top:2px}',
+    '.line{border-top:1px dashed #000;margin:6px 0}',
+    '.row{display:flex;justify-content:space-between;gap:8px;margin:2px 0}',
+    '.row span{word-break:break-all}',
+    '.row span:last-child{text-align:right;flex:0 0 auto;white-space:nowrap}',
+    '.row.sub{font-size:' + small + 'px;color:#444}',
+    '.row.big{font-size:' + big + 'px;font-weight:700;margin:5px 0}',
+    '.note{font-size:' + small + 'px;color:#333;margin-top:3px;white-space:pre-wrap;word-break:break-all}',
+    '.footer{font-size:' + small + 'px;text-align:center;margin-top:10px}'
+  ].join('\n');
+
+  return '<!DOCTYPE html>\n<html>\n<head>\n<meta charset="utf-8">\n<title>' + esc(tplTitle(tpl)) + '</title>\n<style>\n' + css + '\n</style>\n</head>\n<body>\n' + body + '\n</body>\n</html>';
+}
+
+function buildReceiptHtml(room, rec, monthStr){
+  return buildReceiptDoc(room, rec, monthStr, { preview: false });
+}
+
+function buildTestReceiptHtml(){
+  const mm = getPrintTpl().paper === '80' ? 80 : 58;
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Test Receipt</title>
+<style>
+  @page { size: ${mm}mm auto; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Courier New', 'SimSun', monospace; font-size: 12px; width: 58mm; padding: 3mm; color: #000; }
+  .center { text-align: center; }
+  .bold { font-weight: bold; }
+  .line { border-top: 1px dashed #000; margin: 4px 0; }
+  .row { display: flex; justify-content: space-between; margin: 2px 0; }
+  .title { font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 6px; }
+  @media print { body { padding: 2mm; } }
+</style>
+</head>
+<body>
+  <div class="title">打印测试页</div>
+  <div class="line"></div>
+  <div class="row"><span>打印服务</span><span>OK</span></div>
+  <div class="row"><span>日期</span><span>${todayStr()}</span></div>
+  <div class="line"></div>
+  <div class="center">谢谢惠顾</div>
+</body>
+</html>`;
+}
+
+/* =========================================================
+   打印预览 & 收据模板编辑
+========================================================= */
+function writeToFrame(frame, doc){
+  const fit = () => {
+    try {
+      const d = frame.contentDocument;
+      const h = Math.max(150, d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+      frame.style.height = (h + 2) + 'px';
+    } catch(e) {}
+  };
+  try {
+    const d = frame.contentDocument || frame.contentWindow.document;
+    d.open(); d.write(doc); d.close();
+  } catch(e) {
+    frame.srcdoc = doc;
+  }
+  fit();
+  setTimeout(fit, 60);
+  setTimeout(fit, 220);
+}
+
+function openPrintPreviewModal(roomId){
+  const room = db.rooms.find(r => r.id === roomId);
+  if (!room) return;
+  ui.previewRoomId = roomId;
+  const tpl = getPrintTpl();
+  const html = `
+    <div class="print-preview-stage">
+      <div class="print-preview-paper ${tpl.paper === '80' ? 'p80' : ''}" id="printPreviewPaper">
+        <iframe id="printPreviewFrame" class="print-preview-frame" title="print preview"></iframe>
+      </div>
+    </div>
+    <div class="pp-bar">
+      <div class="paper-select">
+        <button type="button" class="btn ${tpl.paper === '58' ? 'primary' : ''}" data-pp-paper="58" style="width:auto;padding:7px 12px;font-size:13px">58mm</button>
+        <button type="button" class="btn ${tpl.paper === '80' ? 'primary' : ''}" data-pp-paper="80" style="width:auto;padding:7px 12px;font-size:13px">80mm</button>
+      </div>
+      <button type="button" class="btn" id="ppEditTpl" style="width:auto;padding:7px 12px;font-size:13px">✎ ${t('ppEditTpl')}</button>
+      <span style="margin-left:auto;font-size:12px;color:var(--muted)">${esc(monthLabel(ui.month))}</span>
+    </div>
+    <div class="pp-actions">
+      <button type="button" class="btn" id="ppPrintBt">${t('ppPrintBt')}</button>
+      <button type="button" class="btn primary" id="ppPrintSys">${t('ppPrintSys')}</button>
+    </div>
+    <p class="pp-meta">${t('ppHint')}</p>
+  `;
+  openModal(t('ppTitle') + ' · ' + room.name, html);
+  refreshPrintPreview();
+}
+
+function refreshPrintPreview(){
+  const frame = document.getElementById('printPreviewFrame');
+  const room = db.rooms.find(r => r.id === ui.previewRoomId);
+  if (!frame || !room) return;
+  const rec = ensureRecord(room, ui.month);
+  writeToFrame(frame, buildReceiptDoc(room, rec, monthLabel(ui.month), { preview: true }));
+}
+
+/* 模板里的示例数据：优先用当前预览房间，否则用第一间房或示例数据 */
+function tplPreviewRoom(){
+  const cur = ui.previewRoomId ? db.rooms.find(r => r.id === ui.previewRoomId) : null;
+  if (cur) return cur;
+  if (db.rooms.length) return db.rooms[0];
+  return { id: '_demo', name: 'A-101', rent: 1000, cleanFee: 20, waterPrice: 5, elecPrice: 1, initElec: 0, records: {} };
+}
+
+function tplPreviewRec(room){
+  const saved = room.records && room.records[ui.month];
+  if (saved) return saved;
+  return {
+    elecPrev: 1200, elecCur: 1300, elecPrice: room.elecPrice || 1,
+    waterPeople: 2, waterPrice: room.waterPrice || 5,
+    rent: room.rent || 1000, cleanFee: room.cleanFee || 20,
+    other: 0, otherText: '', paid: false
+  };
+}
+
+let tplDraft = null;
+
+function tplChk(field, label){
+  return `<label class="chk"><input type="checkbox" data-tpl-field="${field}" ${tplDraft[field] ? 'checked' : ''}><span>${label}</span></label>`;
+}
+
+function openPrintTemplateModal(){
+  tplDraft = getPrintTpl();
+  const d = tplDraft;
+  const html = `
+    <div class="print-preview-stage" style="max-height:none;margin-bottom:14px">
+      <div class="print-preview-paper ${d.paper === '80' ? 'p80' : ''}" id="tplPreviewPaper" style="width:${d.paper === '80' ? '250' : '190'}px">
+        <iframe id="tplPreviewFrame" class="print-preview-frame" title="template preview"></iframe>
+      </div>
+    </div>
+    <div class="tpl-block">
+      <span class="theme-section-label">${t('tplPaperSize')}</span>
+      <div class="paper-select">
+        <button type="button" class="btn ${d.paper === '58' ? 'primary' : ''}" data-tpl-paper="58" style="width:auto;padding:7px 12px;font-size:13px">58mm</button>
+        <button type="button" class="btn ${d.paper === '80' ? 'primary' : ''}" data-tpl-paper="80" style="width:auto;padding:7px 12px;font-size:13px">80mm</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0">${t('tplPaperHint')}</p>
+    </div>
+    <div class="tpl-block">
+      <span class="theme-section-label">${t('tplBasic')}</span>
+      <div class="tpl-fields">
+        <label class="fld"><span>${t('tplTitleField')}</span><input type="text" id="tplTitleInput" maxlength="24" value="${esc(tplTitle(d))}"></label>
+        <label class="fld"><span>${t('tplSubtitleField')}</span><input type="text" id="tplSubtitleInput" maxlength="32" value="${esc(tplSubtitle(d))}"></label>
+        <label class="fld"><span>${t('tplFooterField')}</span><input type="text" id="tplFooterInput" maxlength="32" value="${esc(tplFooter(d))}"></label>
+        <label class="fld"><span>${t('tplNoteField')}</span><textarea id="tplNoteInput" rows="2" placeholder="${esc(t('tplNotePh'))}">${esc(d.note || '')}</textarea></label>
+      </div>
+    </div>
+    <div class="tpl-block">
+      <span class="theme-section-label">${t('tplStyle')}</span>
+      <div class="paper-select">
+        <button type="button" class="btn ${d.font === 'mono' ? 'primary' : ''}" data-tpl-font="mono" style="width:auto;padding:7px 12px;font-size:13px">${t('tplFontMono')}</button>
+        <button type="button" class="btn ${d.font === 'sans' ? 'primary' : ''}" data-tpl-font="sans" style="width:auto;padding:7px 12px;font-size:13px">${t('tplFontSans')}</button>
+      </div>
+      <div class="paper-select" style="margin-top:8px">
+        <button type="button" class="btn ${d.scale === 'small' ? 'primary' : ''}" data-tpl-scale="small" style="width:auto;padding:7px 12px;font-size:13px">${t('tplSizeSmall')}</button>
+        <button type="button" class="btn ${d.scale === 'normal' ? 'primary' : ''}" data-tpl-scale="normal" style="width:auto;padding:7px 12px;font-size:13px">${t('tplSizeNormal')}</button>
+        <button type="button" class="btn ${d.scale === 'large' ? 'primary' : ''}" data-tpl-scale="large" style="width:auto;padding:7px 12px;font-size:13px">${t('tplSizeLarge')}</button>
+      </div>
+    </div>
+    <div class="tpl-block">
+      <span class="theme-section-label">${t('tplFields')}</span>
+      <div class="chk-row">
+        ${tplChk('showRoom', t('tplShowRoom'))}
+        ${tplChk('showMonth', t('tplShowMonth'))}
+        ${tplChk('showWater', t('catWater'))}
+        ${tplChk('showElec', t('catElec'))}
+        ${tplChk('showRent', t('rcptRent'))}
+        ${tplChk('showClean', t('rcptClean'))}
+        ${tplChk('showOther', t('rcptOther'))}
+        ${tplChk('showDate', t('tplShowDate'))}
+        ${tplChk('showElecDetail', t('tplShowDetail'))}
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:14px;gap:8px">
+      <button type="button" class="btn" id="tplResetBtn" style="flex:0 0 auto">${t('tplReset')}</button>
+      <button type="button" class="btn" id="tplCancelBtn">${t('cancelRoomBtn')}</button>
+      <button type="button" class="btn primary" id="tplSaveBtn">${t('tplSaveBtn')}</button>
+    </div>
+  `;
+  openModal(t('tplTitle'), html);
+  refreshTplPreview();
+}
+
+function collectPrintTplFromForm(){
+  const tpl = Object.assign({}, tplDraft || getPrintTpl());
+  const val = id => { const el = document.getElementById(id); return el ? el.value : ''; };
+  tpl.title = val('tplTitleInput').trim();
+  tpl.subtitle = val('tplSubtitleInput').trim();
+  tpl.footer = val('tplFooterInput').trim();
+  tpl.note = val('tplNoteInput');
+  document.querySelectorAll('[data-tpl-field]').forEach(el => { tpl[el.dataset.tplField] = !!el.checked; });
+  return tpl;
+}
+
+function refreshTplPreview(){
+  const frame = document.getElementById('tplPreviewFrame');
+  if (!frame || !tplDraft) return;
+  tplDraft = collectPrintTplFromForm();
+  const paper = document.getElementById('tplPreviewPaper');
+  if (paper) {
+    paper.classList.toggle('p80', tplDraft.paper === '80');
+    paper.style.width = tplDraft.paper === '80' ? '250px' : '190px';
+  }
+  const room = tplPreviewRoom();
+  const rec = tplPreviewRec(room);
+  writeToFrame(frame, buildReceiptDoc(room, rec, monthLabel(ui.month), { preview: true, tpl: tplDraft }));
+}
+
+function setSegmentActive(selector, activeBtn){
+  document.querySelectorAll(selector).forEach(b => b.classList.toggle('primary', b === activeBtn));
+}
+
+/**
+ * 通过 iframe + window.print() 触发系统打印对话框。
+ * 用户在系统对话框里选择已安装的 XPrinter 热敏打印机即可。
+ */
+function printHtmlViaSystem(html){
+  const iframe = document.createElement('iframe');
+  iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none;visibility:hidden;';
+  document.body.appendChild(iframe);
+  try {
+    const idoc = iframe.contentDocument || iframe.contentWindow.document;
+    idoc.open();
+    idoc.write(html);
+    idoc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch(e) {
+        console.error('print error', e);
+        toast(t('printSystemFail'));
+      }
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 2000);
+    }, 300);
+  } catch(e) {
+    console.error('iframe error', e);
+    toast(t('printSystemFail'));
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+  }
+}
+
+function printViaSystem(roomId){
+  const room = db.rooms.find(r => r.id === roomId);
+  if (!room) return;
+  const rec = ensureRecord(room, ui.month);
+  const html = buildReceiptHtml(room, rec, monthLabel(ui.month));
+  printHtmlViaSystem(html);
+}
+
+function printTestViaSystem(){
+  printHtmlViaSystem(buildTestReceiptHtml());
+}
+
+/* =========================================================
    蓝牙打印模块
 ========================================================= */
 let xprinterInited = false;
@@ -1894,6 +2436,7 @@ function saveBtMac(mac){
 
 function initXprinter(callback){
   if (typeof jsBridge === 'undefined' || !jsBridge.xprinter) {
+    console.warn('jsBridge.xprinter 不可用：请确认 App 已集成 XPrinterBridge');
     callback(false);
     return;
   }
@@ -1959,34 +2502,70 @@ function strToBytes(str){
 }
 
 function buildRentReceiptHex(room, rec, monthStr){
+  const tpl = getPrintTpl();
   const c = calcRec(rec);
+  const width = tpl.paper === '80' ? 48 : 32;
+  const f2 = n => rcptFmt(n);
+  const isAscii = s => /^[\x20-\x7E]*$/.test(s);
+
+  const sep = '-'.repeat(width) + '\n';
+  const center = s => {
+    const pad = Math.max(0, Math.floor((width - s.length) / 2));
+    return ' '.repeat(pad) + s + '\n';
+  };
+  const pair = (l, r) => {
+    const space = Math.max(1, width - l.length - r.length);
+    return l + ' '.repeat(space) + r + '\n';
+  };
+
   const lines = [];
   lines.push(...escposInit());
   lines.push(...escposAlign(1));
   lines.push(...escposBold(true));
-  lines.push(...strToBytes('RENT RECEIPT\n'));
+  const titleTxt = isAscii(tplTitle(tpl)) ? tplTitle(tpl) : 'RENT RECEIPT';
+  lines.push(...strToBytes(titleTxt + '\n'));
   lines.push(...escposBold(false));
-  lines.push(...strToBytes('------------------------------\n'));
   lines.push(...escposAlign(0));
-  lines.push(...strToBytes('Room: ' + room.name + '\n'));
-  lines.push(...strToBytes('Month: ' + monthStr + '\n'));
-  lines.push(...strToBytes('------------------------------\n'));
-  lines.push(...strToBytes('Water: ' + c.water.toFixed(2) + '\n'));
-  lines.push(...strToBytes('Elec : ' + c.elec.toFixed(2) + '\n'));
-  lines.push(...strToBytes('Rent : ' + c.rent.toFixed(2) + '\n'));
-  lines.push(...strToBytes('Clean: ' + c.clean.toFixed(2) + '\n'));
-  if (c.other > 0) lines.push(...strToBytes('Other: ' + c.other.toFixed(2) + '\n'));
-  lines.push(...strToBytes('------------------------------\n'));
+  lines.push(...strToBytes(sep));
+
+  if (tpl.showRoom) lines.push(...strToBytes('Room : ' + room.name + '\n'));
+  if (tpl.showMonth) lines.push(...strToBytes('Month: ' + monthStr + '\n'));
+  lines.push(...strToBytes(sep));
+  if (tpl.showWater) lines.push(...strToBytes(pair('Water', f2(c.water))));
+  if (tpl.showElec) {
+    lines.push(...strToBytes(pair('Elec', f2(c.elec))));
+    if (tpl.showElecDetail) {
+      const hasCur = rec.elecCur !== '' && rec.elecCur != null;
+      const prev = (rec.elecPrev === '' || rec.elecPrev == null) ? '0' : rec.elecPrev;
+      const meter = ' ' + prev + ' -> ' + (hasCur ? rec.elecCur : '-');
+      lines.push(...strToBytes(pair(meter.trim(), hasCur ? f2(num(rec.elecCur) - num(rec.elecPrev)) + ' kwh' : '')));
+    }
+  }
+  if (tpl.showRent) lines.push(...strToBytes(pair('Rent', f2(c.rent))));
+  if (tpl.showClean) lines.push(...strToBytes(pair('Clean', f2(c.clean))));
+  if (tpl.showOther && c.other > 0) lines.push(...strToBytes(pair('Other', f2(c.other))));
+  lines.push(...strToBytes(sep));
   lines.push(...escposBold(true));
-  lines.push(...strToBytes('TOTAL: ' + c.total.toFixed(2) + '\n'));
+  lines.push(...strToBytes(pair('TOTAL', f2(c.total))));
   lines.push(...escposBold(false));
-  lines.push(...strToBytes('Date : ' + todayStr() + '\n'));
+  if (tpl.showDate) lines.push(...strToBytes('Date : ' + todayStr() + '\n'));
+  if (String(rec.otherText || '').trim() && tpl.showOther && isAscii(String(rec.otherText).trim())) {
+    lines.push(...strToBytes('Note : ' + String(rec.otherText).trim() + '\n'));
+  }
+  if (String(tpl.note || '').trim() && isAscii(String(tpl.note).trim())) {
+    String(tpl.note).trim().split(/\r?\n/).forEach(l => lines.push(...strToBytes(l + '\n')));
+  }
+  lines.push(...strToBytes('\n'));
+  const footerTxt = isAscii(tplFooter(tpl)) ? tplFooter(tpl) : 'THANK YOU';
+  lines.push(...escposAlign(1));
+  lines.push(...strToBytes(footerTxt + '\n'));
+  lines.push(...escposAlign(0));
   lines.push(...strToBytes('\n'));
   lines.push(...escposCut());
   return lines.map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function printRentReceipt(roomId){
+function printViaBluetooth(roomId){
   const room = db.rooms.find(r => r.id === roomId);
   if (!room) return;
   if (!getSavedBtMac()) {
@@ -2020,21 +2599,58 @@ function printRentReceipt(roomId){
         }
       });
     } catch(e) {
-      console.warn('printRentReceipt error:', e);
+      console.warn('printViaBluetooth error:', e);
       toast(t('printFail'));
     }
   });
 }
 
+/**
+ * 统一打印入口：先打开打印预览，确认无误再打印
+ */
+function printRentReceipt(roomId){
+  openPrintPreviewModal(roomId);
+}
+
+/* =========================================================
+   打印机设置弹窗（新增打印方式切换）
+========================================================= */
 function openPrinterModal(){
-  const cur = getSavedBtMac();
+  const curMac = getSavedBtMac();
+  const curMethod = getPrintMethod();
   const html = `
-    <p class="hint" style="margin-top:0;margin-bottom:12px">${t('btMacHint')}</p>
-    <label class="fld">
-      <span>${t('btMacLabel')}</span>
-      <input type="text" id="btMacInput" value="${esc(cur)}" placeholder="${t('btMacPlaceholder')}">
-    </label>
-    <div class="btn-row" style="margin-top:14px;justify-content:space-between;gap:8px">
+    <div>
+      <span class="theme-section-label">${t('printerMethodLabel')}</span>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <button type="button" class="btn ${curMethod === 'bluetooth' ? 'primary' : ''}"
+          data-print-method="bluetooth" style="flex:1">
+          📱 ${t('printerMethodBluetooth')}
+        </button>
+        <button type="button" class="btn ${curMethod === 'system' ? 'primary' : ''}"
+          data-print-method="system" style="flex:1">
+          🖥 ${t('printerMethodSystem')}
+        </button>
+      </div>
+      <p class="hint" style="margin-top:0;margin-bottom:12px">${t('printerMethodHint')}</p>
+    </div>
+
+    <div id="btSection" style="display:${curMethod === 'bluetooth' ? 'block' : 'none'}">
+      <p class="hint" style="margin-top:0;margin-bottom:12px">${t('btMacHint')}</p>
+      <label class="fld">
+        <span>${t('btMacLabel')}</span>
+        <input type="text" id="btMacInput" value="${esc(curMac)}" placeholder="${t('btMacPlaceholder')}">
+      </label>
+    </div>
+
+    <div id="systemSection" style="display:${curMethod === 'system' ? 'block' : 'none'}">
+      <p class="hint" style="margin-top:0">${t('systemPrintHint')}</p>
+    </div>
+
+    <div class="btn-row" style="margin-top:14px;gap:8px">
+      <button class="btn" id="openTplFromPrinter" style="flex:1 1 100%">🧾 ${t('fabPrintTpl')}</button>
+    </div>
+
+    <div class="btn-row" style="margin-top:8px;justify-content:space-between;gap:8px">
       <button class="btn" id="btMacTest" style="flex:0 0 auto">🖨 ${t('printerTestBtn')}</button>
       <button class="btn" id="btMacCancel" style="flex:1">${t('cancelRoomBtn')}</button>
       <button class="btn primary" id="btMacSave" style="flex:1">${t('saveRoomBtn')}</button>
@@ -2043,21 +2659,31 @@ function openPrinterModal(){
   openModal(t('printerTitle'), html);
   setTimeout(() => {
     const inp = document.getElementById('btMacInput');
-    if (inp) inp.focus();
+    if (inp && getPrintMethod() === 'bluetooth') inp.focus();
   }, 60);
 }
 
-function saveBtMacFromModal(){
-  const inp = document.getElementById('btMacInput');
-  if (!inp) return;
-  const mac = inp.value.trim();
-  if (!mac) { alert(t('btMacEmpty')); return; }
-  saveBtMac(mac);
+function savePrinterSettingsFromModal(){
+  const method = getPrintMethod();
+  if (method === 'bluetooth') {
+    const inp = document.getElementById('btMacInput');
+    if (inp) {
+      const mac = inp.value.trim();
+      if (!mac) { alert(t('btMacEmpty')); return; }
+      saveBtMac(mac);
+    }
+  }
   closeModal();
   toast(t('btMacSaved'));
 }
 
 function printTestPage(){
+  const method = getPrintMethod();
+  if (method === 'system') {
+    printTestViaSystem();
+    return;
+  }
+  // 蓝牙测试
   const inp = document.getElementById('btMacInput');
   if (inp) {
     const mac = inp.value.trim();
@@ -2610,6 +3236,7 @@ fabContainer.addEventListener('click', e => {
   if (action === 'user') openUserManageModal();
   if (action === 'theme') openThemeModal();
   if (action === 'printer') openPrinterModal();
+  if (action === 'print-template') openPrintTemplateModal();
   if (action === 'data') openDataManageModal();
 });
 
@@ -2634,6 +3261,10 @@ document.getElementById('expAddNewBtn').addEventListener('click', () => {
 });
 
 document.getElementById('modalBody').addEventListener('input', e => {
+  if (e.target.id && e.target.id.indexOf('tpl') === 0 && tplDraft) {
+    refreshTplPreview();
+    return;
+  }
   if (e.target.id === 'customThemeColor') {
     updateTheme({ primary: e.target.value });
     document.querySelectorAll('.theme-swatch').forEach(s => s.classList.remove('active'));
@@ -2657,12 +3288,93 @@ document.getElementById('modalBody').addEventListener('input', e => {
 });
 
 document.getElementById('modalBody').addEventListener('change', e => {
+  if (e.target.dataset && e.target.dataset.tplField && tplDraft) {
+    refreshTplPreview();
+    return;
+  }
   if (e.target.id === 'expModalCat') updateExpenseModalNameHint();
 });
 
 document.getElementById('modalBody').addEventListener('click', e => {
   const startupPick = e.target.closest('[data-startup-pick-user]');
   if (startupPick) { pickStartupUser(startupPick.dataset.startupPickUser); return; }
+
+  /* 打印预览：切换纸张 */
+  const ppPaper = e.target.closest('[data-pp-paper]');
+  if (ppPaper) {
+    const tpl = getPrintTpl();
+    tpl.paper = ppPaper.dataset.ppPaper === '80' ? '80' : '58';
+    savePrintTpl(tpl);
+    setSegmentActive('[data-pp-paper]', ppPaper);
+    const paper = document.getElementById('printPreviewPaper');
+    if (paper) paper.classList.toggle('p80', tpl.paper === '80');
+    refreshPrintPreview();
+    return;
+  }
+
+  /* 模板编辑：纸张 / 字体 / 字号 */
+  const tplPaper = e.target.closest('[data-tpl-paper]');
+  if (tplPaper && tplDraft) {
+    tplDraft.paper = tplPaper.dataset.tplPaper === '80' ? '80' : '58';
+    setSegmentActive('[data-tpl-paper]', tplPaper);
+    refreshTplPreview();
+    return;
+  }
+  const tplFont = e.target.closest('[data-tpl-font]');
+  if (tplFont && tplDraft) {
+    tplDraft.font = tplFont.dataset.tplFont;
+    setSegmentActive('[data-tpl-font]', tplFont);
+    refreshTplPreview();
+    return;
+  }
+  const tplScale = e.target.closest('[data-tpl-scale]');
+  if (tplScale && tplDraft) {
+    tplDraft.scale = tplScale.dataset.tplScale;
+    setSegmentActive('[data-tpl-scale]', tplScale);
+    refreshTplPreview();
+    return;
+  }
+
+  if (e.target.id === 'ppEditTpl') { openPrintTemplateModal(); return; }
+  if (e.target.id === 'ppPrintSys') { printViaSystem(ui.previewRoomId); return; }
+  if (e.target.id === 'ppPrintBt') { printViaBluetooth(ui.previewRoomId); return; }
+
+  if (e.target.id === 'openTplFromPrinter') { openPrintTemplateModal(); return; }
+  if (e.target.id === 'tplSaveBtn') {
+    savePrintTpl(collectPrintTplFromForm());
+    const keepRoom = ui.previewRoomId;
+    toast(t('tplSaved'));
+    if (keepRoom) openPrintPreviewModal(keepRoom);
+    else closeModal();
+    return;
+  }
+  if (e.target.id === 'tplCancelBtn') {
+    const keepRoom = ui.previewRoomId;
+    if (keepRoom) openPrintPreviewModal(keepRoom);
+    else closeModal();
+    return;
+  }
+  if (e.target.id === 'tplResetBtn') {
+    resetPrintTpl();
+    openPrintTemplateModal();
+    toast(t('tplResetDone'));
+    return;
+  }
+
+  // 打印方式切换
+  const methodBtn = e.target.closest('[data-print-method]');
+  if (methodBtn) {
+    const method = methodBtn.dataset.printMethod;
+    setPrintMethod(method);
+    document.querySelectorAll('[data-print-method]').forEach(b => {
+      b.classList.toggle('primary', b.dataset.printMethod === method);
+    });
+    const btSection = document.getElementById('btSection');
+    const systemSection = document.getElementById('systemSection');
+    if (btSection) btSection.style.display = method === 'bluetooth' ? 'block' : 'none';
+    if (systemSection) systemSection.style.display = method === 'system' ? 'block' : 'none';
+    return;
+  }
 
   const swatch = e.target.closest('.theme-swatch');
   if (swatch) {
@@ -2700,7 +3412,7 @@ document.getElementById('modalBody').addEventListener('click', e => {
   if (e.target.id === 'expModalCancel') { closeModal(); return; }
   if (e.target.id === 'expModalDelete') { deleteExpenseFromModal(); return; }
 
-  if (e.target.id === 'btMacSave') { saveBtMacFromModal(); return; }
+  if (e.target.id === 'btMacSave') { savePrinterSettingsFromModal(); return; }
   if (e.target.id === 'btMacCancel') { closeModal(); return; }
   if (e.target.id === 'btMacTest') { printTestPage(); return; }
 
@@ -2710,6 +3422,7 @@ document.getElementById('modalBody').addEventListener('click', e => {
     if (a === 'toggle-paid') togglePaidModal();
     if (a === 'copy-last') copyLastMonthModal();
     if (a === 'history') showHistoryModal();
+    if (a === 'print') openPrintPreviewModal(ui.modalRoomId);
     if (a === 'checkout') checkoutRoomModal();
     if (a === 'checkin') checkinRoomModal();
     return;
