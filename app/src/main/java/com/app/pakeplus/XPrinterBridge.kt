@@ -1,33 +1,64 @@
 package com.app.pakeplus
 
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.IBinder
+import android.util.Log
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import net.posprinter.POSPrinter
+import net.posprinter.service.PosprinterService
 
 class XPrinterBridge(private val webView: WebView) {
 
-    private var posPrinter: POSPrinter? = null
+    private var posPrinter: PosprinterService.MyBinder? = null
     private var connected = false
+    private var bound = false
 
-    /**
-     * 前端通过 jsBridge.xprinter 访问桥接对象。
-     * 返回自身，使 jsBridge.xprinter.init(...) 能够命中这里的方法。
-     */
     @JavascriptInterface
     fun getXprinter(): XPrinterBridge = this
 
     @JavascriptInterface
     fun init() {
-        // 芯烨 SDK 通常不需要显式 init，连接时自动初始化。
-        // 这里直接回调成功，让前端继续执行 connectBtPort。
-        callback("init", true, "")
+        Log.d("XPrinterBridge", "init() called, bound=$bound")
+        if (bound) {
+            callback("init", true, "")
+            return
+        }
+        val intent = Intent(webView.context, PosprinterService::class.java)
+        val conn = object : ServiceConnection {
+            override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                Log.d("XPrinterBridge", "onServiceConnected")
+                posPrinter = service as? PosprinterService.MyBinder
+                bound = true
+                callback("init", posPrinter != null, if (posPrinter == null) "binder null" else "")
+            }
+
+            override fun onServiceDisconnected(name: ComponentName?) {
+                Log.d("XPrinterBridge", "onServiceDisconnected")
+                bound = false
+                posPrinter = null
+            }
+        }
+        val ok = webView.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
+        Log.d("XPrinterBridge", "bindService returned $ok")
+        if (!ok) {
+            callback("init", false, "bindService failed")
+        }
     }
 
     @JavascriptInterface
     fun connectBtPort(address: String) {
+        Log.d("XPrinterBridge", "connectBtPort($address), binder=${posPrinter != null}")
+        val binder = posPrinter
+        if (binder == null) {
+            callback("connectBtPort", false, "service not bound, call init first")
+            return
+        }
         try {
-            posPrinter = POSPrinter()
-            posPrinter?.connectBtPort(address) { success ->
+            binder.ConnectBtPort(address) { success ->
+                Log.d("XPrinterBridge", "ConnectBtPort callback success=$success")
                 connected = success
                 callback("connectBtPort", success, "")
             }
@@ -39,18 +70,31 @@ class XPrinterBridge(private val webView: WebView) {
 
     @JavascriptInterface
     fun checkLinkedState() {
-        callback("checkLinkedState", connected, "")
+        val binder = posPrinter
+        if (binder == null) {
+            callback("checkLinkedState", false, "service not bound")
+            return
+        }
+        try {
+            binder.CheckLinkedState { success ->
+                connected = success
+                callback("checkLinkedState", success, "")
+            }
+        } catch (e: Exception) {
+            callback("checkLinkedState", false, e.message ?: "check error")
+        }
     }
 
     @JavascriptInterface
     fun writeSendData(hexData: String) {
-        if (!connected || posPrinter == null) {
+        val binder = posPrinter
+        if (binder == null || !connected) {
             callback("writeSendData", false, "not connected")
             return
         }
         try {
             val bytes = hexToBytes(hexData)
-            posPrinter?.sendData(bytes) { success ->
+            binder.SendData(bytes) { success ->
                 callback("writeSendData", success, "")
             }
         } catch (e: Exception) {
@@ -71,10 +115,6 @@ class XPrinterBridge(private val webView: WebView) {
         return data
     }
 
-    /**
-     * 把结果回传给前端的 window.__xprinterCallback(method, success, message)。
-     * 前端在调用每个接口时，会在 window 上临时挂载回调函数。
-     */
     private fun callback(method: String, success: Boolean, message: String) {
         val msg = message.replace("'", "\\'")
         val js = "window.__xprinterCallback && window.__xprinterCallback('$method', $success, '$msg');"
