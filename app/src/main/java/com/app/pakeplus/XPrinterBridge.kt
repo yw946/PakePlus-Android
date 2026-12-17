@@ -31,8 +31,8 @@ class XPrinterBridge(private val webView: WebView) {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
                 Log.d("XPrinterBridge", "onServiceConnected")
                 posPrinter = service as? PosprinterService.MyBinder
-                bound = true
-                callback("init", posPrinter != null, if (posPrinter == null) "binder null" else "")
+                bound = posPrinter != null
+                callback("init", bound, if (bound) "" else "service binder is null")
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
@@ -44,7 +44,7 @@ class XPrinterBridge(private val webView: WebView) {
         val ok = webView.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
         Log.d("XPrinterBridge", "bindService returned $ok")
         if (!ok) {
-            callback("init", false, "bindService failed")
+            callback("init", false, "bindService returned false (service not declared or context invalid)")
         }
     }
 
@@ -53,19 +53,47 @@ class XPrinterBridge(private val webView: WebView) {
         Log.d("XPrinterBridge", "connectBtPort($address), binder=${posPrinter != null}")
         val binder = posPrinter
         if (binder == null) {
-            callback("connectBtPort", false, "service not bound, call init first")
+            callback("connectBtPort", false, "service not bound, call init() first")
             return
         }
-        try {
-            binder.ConnectBtPort(address) { success ->
-                Log.d("XPrinterBridge", "ConnectBtPort callback success=$success")
-                connected = success
-                callback("connectBtPort", success, "")
+
+        // 蓝牙连接必须在子线程执行，避免主线程 I/O 超时或返回 false
+        Thread {
+            var lastError = ""
+            var success = false
+
+            // 首次尝试
+            try {
+                binder.ConnectBtPort(address) { result ->
+                    success = result
+                    if (!result) {
+                        lastError = "ConnectBtPort returned false (first attempt)"
+                    }
+                }
+            } catch (e: Exception) {
+                lastError = e.message ?: "exception in ConnectBtPort"
             }
-        } catch (e: Exception) {
-            connected = false
-            callback("connectBtPort", false, e.message ?: "connect error")
-        }
+
+            // 如果首次失败，短暂等待后重试一次
+            if (!success) {
+                Log.w("XPrinterBridge", "first connect failed: $lastError, retrying...")
+                Thread.sleep(500)
+                try {
+                    binder.ConnectBtPort(address) { result ->
+                        success = result
+                        if (!result) {
+                            lastError = "ConnectBtPort returned false (after retry)"
+                        }
+                    }
+                } catch (e: Exception) {
+                    lastError = e.message ?: "exception in ConnectBtPort (retry)"
+                }
+            }
+
+            connected = success
+            Log.d("XPrinterBridge", "ConnectBtPort final success=$success, error=$lastError")
+            callback("connectBtPort", success, if (success) "" else lastError)
+        }.start()
     }
 
     @JavascriptInterface
@@ -75,31 +103,39 @@ class XPrinterBridge(private val webView: WebView) {
             callback("checkLinkedState", false, "service not bound")
             return
         }
-        try {
-            binder.CheckLinkedState { success ->
-                connected = success
-                callback("checkLinkedState", success, "")
+        Thread {
+            try {
+                binder.CheckLinkedState { success ->
+                    connected = success
+                    callback("checkLinkedState", success, if (success) "" else "CheckLinkedState returned false")
+                }
+            } catch (e: Exception) {
+                callback("checkLinkedState", false, e.message ?: "check error")
             }
-        } catch (e: Exception) {
-            callback("checkLinkedState", false, e.message ?: "check error")
-        }
+        }.start()
     }
 
     @JavascriptInterface
     fun writeSendData(hexData: String) {
         val binder = posPrinter
-        if (binder == null || !connected) {
-            callback("writeSendData", false, "not connected")
+        if (binder == null) {
+            callback("writeSendData", false, "service not bound")
             return
         }
-        try {
-            val bytes = hexToBytes(hexData)
-            binder.SendData(bytes) { success ->
-                callback("writeSendData", success, "")
-            }
-        } catch (e: Exception) {
-            callback("writeSendData", false, e.message ?: "send error")
+        if (!connected) {
+            callback("writeSendData", false, "not connected, call connectBtPort first")
+            return
         }
+        Thread {
+            try {
+                val bytes = hexToBytes(hexData)
+                binder.SendData(bytes) { success ->
+                    callback("writeSendData", success, if (success) "" else "SendData returned false")
+                }
+            } catch (e: Exception) {
+                callback("writeSendData", false, e.message ?: "send error")
+            }
+        }.start()
     }
 
     private fun hexToBytes(hex: String): ByteArray {
@@ -116,8 +152,8 @@ class XPrinterBridge(private val webView: WebView) {
     }
 
     private fun callback(method: String, success: Boolean, message: String) {
-        val msg = message.replace("'", "\\'")
-        val js = "window.__xprinterCallback && window.__xprinterCallback('$method', $success, '$msg');"
+        val escaped = message.replace("'", "\\'").replace("\n", " ")
+        val js = "window.__xprinterCallback && window.__xprinterCallback('$method', $success, '$escaped');"
         webView.post { webView.evaluateJavascript(js, null) }
     }
 }
