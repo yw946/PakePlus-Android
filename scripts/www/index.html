@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>房租收租管理</title>
-<!-- 芯烨官方 SDK，必须和 index.html 同目录 -->
 <style>
 :root{
   --blue:#2563eb;--blue-d:#1d4ed8;--bg:#f1f5f9;--card:#fff;--line:#e2e8f0;
@@ -21,26 +20,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang 
 .tabs button{flex:1;border:none;background:transparent;padding:9px 4px;border-radius:10px;
   font-size:13px;color:var(--muted);font-weight:500;cursor:pointer;white-space:nowrap;transition:.15s;font-family:inherit}
 .tabs button.active{background:var(--blue);color:#fff;font-weight:600}
-.icon-top-btn{display:flex;align-items:center;justify-content:center;
-  width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:#fff;
-  cursor:pointer;font-size:16px;flex-shrink:0;transition:.15s;font-family:inherit;position:relative}
-.icon-top-btn:hover{background:#f8fafc;border-color:#94a3b8}
-.icon-top-btn .notif-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:4px;
-  background:#dc2626;border:1.5px solid #fff;display:none}
-.user-switch-btn{display:flex;align-items:center;gap:5px;padding:8px 11px;
-  border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;
-  font-family:inherit;font-size:13px;color:var(--text);transition:.15s;flex-shrink:0}
-.user-switch-btn:hover{background:#f8fafc;border-color:#94a3b8}
-.user-switch-btn .user-icon{font-size:14px}
-.user-switch-btn .user-name{max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 
 main{max-width:900px;margin:0 auto;padding:12px}
 .page{display:none}
 .page.active{display:block;animation:pageIn .22s ease}
-@keyframes pageIn{
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+@keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 
 .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;
   box-shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04)}
@@ -145,32 +129,16 @@ input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
 .prc-amount.empty{color:#cbd5e1;font-size:11px;font-weight:400}
 .prc-amount.empty-room{color:#9ca3af;font-size:11px;font-weight:400}
 .preview-room-empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:20px 8px;font-size:13px}
+/* 新增：到期区间 / 备注 */
+.prc-expire{font-size:10px;color:var(--blue);margin-top:3px;line-height:1.3;word-break:break-all}
+.prc-note{font-size:10px;color:#dc2626;margin-top:2px;line-height:1.3;word-break:break-all}
+.upcoming-rent-note{font-size:11px;color:#dc2626;margin-top:2px;word-break:break-all}
 
-/* 打印按钮（卡片右上角） */
 .prc-print-btn{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;
   border:none;background:rgba(255,255,255,.85);color:#64748b;font-size:13px;
   line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
   padding:0;box-shadow:0 1px 3px rgba(0,0,0,.1);transition:.15s;z-index:2}
 .prc-print-btn:hover{background:var(--blue);color:#fff}
-
-.fab-container{position:fixed;right:20px;bottom:20px;z-index:90;
-  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:8px}
-.fab-main{width:56px;height:56px;border-radius:28px;background:var(--blue);color:#fff;
-  border:none;font-size:24px;cursor:pointer;box-shadow:0 4px 16px rgba(37,99,235,.4);
-  transition:.25s;font-family:inherit;line-height:1;display:flex;align-items:center;justify-content:center;
-  position:relative}
-.fab-main:hover{background:var(--blue-d);box-shadow:0 6px 20px rgba(37,99,235,.5)}
-.fab-main .fab-icon{transition:transform .25s;display:inline-block}
-.fab-main.open .fab-icon{transform:rotate(90deg)}
-.fab-dot{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:5px;
-  background:#dc2626;border:2px solid #fff;display:none}
-.fab-action{display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
-  border:none;background:#fff;color:var(--text);font-size:13px;cursor:pointer;
-  box-shadow:0 2px 8px rgba(15,23,42,.15);opacity:0;transform:translateY(10px) scale(.9);
-  pointer-events:none;transition:.2s;font-family:inherit;white-space:nowrap}
-.fab-container.open .fab-action{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
-.fab-action:hover{background:#f8fafc}
-.fab-action .fab-icon{font-size:15px}
 
 .exp-filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .exp-filters select{width:auto;padding:6px 10px;font-size:13px}
@@ -219,7 +187,8 @@ input:disabled{background:#f1f5f9;color:#94a3b8;cursor:not-allowed}
   box-shadow:0 1px 2px rgba(15,23,42,.06);flex-wrap:wrap;gap:10px}
 .preview-month-label{font-weight:600;font-size:15px}
 
-.stat-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+/* 预览统计 5 卡片 */
+.stat-grid-3{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
 .stat-grid-3 .stat{padding:12px 10px}
 .stat-grid-3 .stat span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
 .stat-grid-3 .stat b{font-size:18px;font-weight:700;display:block;word-break:break-all}
@@ -288,14 +257,11 @@ tbody tr.muted td{color:#cbd5e1}
 
 .modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.55);
   display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;
-  opacity:0;visibility:hidden;
-  transition:opacity .2s ease, visibility 0s .2s}
-.modal-mask.show{opacity:1;visibility:visible;
-  transition:opacity .2s ease, visibility 0s}
+  opacity:0;visibility:hidden;transition:opacity .2s ease, visibility 0s .2s}
+.modal-mask.show{opacity:1;visibility:visible;transition:opacity .2s ease, visibility 0s}
 .modal-box{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:80vh;
   display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(15,23,42,.2);
-  transform:scale(.92);
-  transition:transform .22s cubic-bezier(.16, 1, .3, 1)}
+  transform:scale(.92);transition:transform .22s cubic-bezier(.16, 1, .3, 1)}
 .modal-mask.show .modal-box{transform:scale(1)}
 .modal-head{display:flex;justify-content:space-between;align-items:center;
   padding:14px 16px;border-bottom:1px solid var(--line);font-weight:600;font-size:15px;gap:10px}
@@ -306,13 +272,48 @@ tbody tr.muted td{color:#cbd5e1}
 .room-edit-form{display:flex;flex-direction:column;gap:12px}
 .room-edit-form .grid2{gap:10px;margin-top:0}
 
+/* 收租弹窗顶部 sticky 条 */
 .rent-modal-info{display:flex;justify-content:space-between;align-items:flex-end;
-  padding:10px 12px;background:#f8fafc;border-radius:10px;margin-bottom:10px;gap:10px}
+  padding:12px 16px;background:#fff;margin:-14px -16px 10px;gap:10px;
+  position:sticky;top:0;z-index:10;border-bottom:1px solid var(--line);
+  box-shadow:0 2px 6px rgba(15,23,42,.06)}
 .rent-modal-info .info-item{display:flex;flex-direction:column;gap:2px;min-width:0}
 .rent-modal-info .info-item.right{text-align:right}
 .rent-modal-info .info-label{font-size:11px;color:var(--muted)}
 .rent-modal-info .info-value{font-size:16px;font-weight:700;line-height:1.2;word-break:break-all}
 .rent-modal-info .info-item.right .info-value{font-size:13px;font-weight:500;color:var(--muted)}
+.rent-modal-info .total-amt{font-size:18px;font-weight:700;color:var(--blue);line-height:1.2;word-break:break-all}
+
+/* 房租到期提示 */
+.rent-expire-box{margin-top:8px;padding:6px 10px;background:#eff6ff;border-radius:8px;
+  font-size:12px;color:var(--blue);line-height:1.5}
+.rent-expire-box:empty{display:none}
+
+/* 设置页 */
+.settings-card{background:#fff;border-radius:14px;margin-bottom:12px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04)}
+.settings-item{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;
+  border-bottom:1px solid #f1f5f9;transition:background .15s}
+.settings-item:last-child{border-bottom:none}
+.settings-item:hover{background:#f8fafc}
+.settings-icon{font-size:18px;width:24px;text-align:center;flex-shrink:0}
+.settings-info{flex:1;min-width:0}
+.settings-title{font-weight:600;font-size:14px;color:var(--text)}
+.settings-desc{font-size:12px;color:var(--muted);margin-top:2px}
+.settings-arrow{color:#cbd5e1;font-size:18px;font-weight:300;flex-shrink:0}
+
+/* 导航栏位置强制模式 */
+body.nav-top .topbar{position:fixed;top:0;bottom:auto;left:0;right:0;
+  border-bottom:1px solid var(--line);border-top:none;
+  box-shadow:0 2px 10px rgba(15,23,42,.08);
+  padding-top:env(safe-area-inset-top,0);padding-bottom:0}
+body.nav-top{padding-top:60px !important;padding-bottom:0 !important}
+
+body.nav-bottom .topbar{position:fixed;bottom:0;top:auto;left:0;right:0;
+  border-top:1px solid var(--line);border-bottom:none;
+  box-shadow:0 -2px 10px rgba(15,23,42,.08);
+  padding-bottom:env(safe-area-inset-bottom,0)}
+body.nav-bottom{padding-bottom:78px !important;padding-top:0 !important}
 
 @media (max-width:640px){
   .topbar{position:fixed;bottom:0;top:auto;left:0;right:0;border-bottom:none;
@@ -321,18 +322,15 @@ tbody tr.muted td{color:#cbd5e1}
   body{padding-bottom:78px;padding-top:0}
   .tabs-wrap{padding:6px 8px;gap:4px}
   .tabs button{padding:9px 3px;font-size:11px}
-  .icon-top-btn{width:32px;height:32px;font-size:14px}
-  .user-switch-btn{padding:8px;gap:0}
-  .user-switch-btn .user-name{display:none}
   .toast{bottom:96px}
-  .stat-grid-3{gap:6px}
-  .stat-grid-3 .stat{padding:9px 7px}
+  .stat-grid-3{grid-template-columns:repeat(6,1fr);gap:6px}
+  .stat-grid-3 .stat{grid-column:span 2;padding:9px 7px}
   .stat-grid-3 .stat span{font-size:11px}
   .stat-grid-3 .stat b{font-size:14px}
+  .stat-grid-3 .stat:nth-child(4),
+  .stat-grid-3 .stat:nth-child(5){grid-column:span 3}
   .main-toolbar{padding:8px 10px}
   .btn-row .btn{min-width:80px}
-  .fab-container{right:16px;bottom:86px}
-  .fab-main{width:52px;height:52px;font-size:22px}
   .preview-room-grid{gap:6px}
   .preview-room-card{padding:8px 4px}
   .prc-name{font-size:13px}
@@ -341,7 +339,7 @@ tbody tr.muted td{color:#cbd5e1}
   .modal-box{max-height:88vh}
 }
 
-/* ===== 打印预览 / 收据模板 ===== */
+/* 打印预览 / 收据模板 */
 .print-preview-stage{background:#e2e8f0;border-radius:12px;padding:14px 10px;
   display:flex;justify-content:center;max-height:46vh;overflow:auto}
 .print-preview-paper{width:224px;max-width:100%;background:#fff;border-radius:4px;
@@ -376,15 +374,8 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
       <button data-tab="preview" class="active" data-i18n="tabPreview">👁 预览</button>
       <button data-tab="expense" data-i18n="tabExpense">📤 支出</button>
       <button data-tab="summary" data-i18n="tabSummary">📊 总计</button>
+      <button data-tab="settings" data-i18n="tabSettings">⚙️ 设置</button>
     </nav>
-    <button class="icon-top-btn" id="notifBtn" title="通知">
-      🔔<span class="notif-dot" id="notifDot"></span>
-    </button>
-    <button class="icon-top-btn" id="langBtn" title="语言 / ภาษา">🌐</button>
-    <button class="user-switch-btn" id="topUserBtn" title="切换用户">
-      <span class="user-icon">👤</span>
-      <span class="user-name" id="topUserName">—</span>
-    </button>
   </div>
 </header>
 
@@ -401,6 +392,8 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
       <div class="stat income"><span data-i18n="pvReceivable">本月应收</span><b id="pvReceivable">¥0.00</b></div>
       <div class="stat net"><span data-i18n="pvReceived">已收</span><b id="pvReceived">¥0.00</b></div>
       <div class="stat expense"><span data-i18n="pvPending">待收</span><b id="pvPending">¥0.00</b></div>
+      <div class="stat expense"><span data-i18n="pvExpense">本月支出</span><b id="pvExpense">¥0.00</b></div>
+      <div class="stat net"><span data-i18n="pvRemaining">剩余金额</span><b id="pvRemaining">¥0.00</b></div>
     </div>
 
     <div class="preview-section">
@@ -463,21 +456,94 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
       <div class="table-wrap"><table id="monthTable"></table></div>
     </div>
   </section>
-</main>
 
-<div class="fab-container" id="fabContainer">
-  <button class="fab-action" data-fab-action="add-room"><span class="fab-icon">🏠</span><span data-i18n="fabAddRoom">新增房间</span></button>
-  <button class="fab-action" data-fab-action="manage-room"><span class="fab-icon">⚙️</span><span data-i18n="fabManageRoom">管理房间</span></button>
-  <button class="fab-action" data-fab-action="user"><span class="fab-icon">👥</span><span data-i18n="fabUser">用户管理</span></button>
-  <button class="fab-action" data-fab-action="theme"><span class="fab-icon">🎨</span><span data-i18n="fabTheme">自定义颜色</span></button>
-  <button class="fab-action" data-fab-action="printer"><span class="fab-icon">🖨</span><span data-i18n="fabPrinter">打印机设置</span></button>
-  <button class="fab-action" data-fab-action="print-template"><span class="fab-icon">🧾</span><span data-i18n="fabPrintTpl">收据模板</span></button>
-  <button class="fab-action" data-fab-action="data"><span class="fab-icon">💾</span><span data-i18n="fabData">数据管理</span></button>
-  <button class="fab-main" id="fabMain" title="更多">
-    <span class="fab-icon">⚙️</span>
-    <span class="fab-dot" id="fabDot" style="display:none"></span>
-  </button>
-</div>
+  <!-- 新增：设置页 -->
+  <section class="page" id="page-settings">
+    <div class="settings-card">
+      <div class="settings-item" data-open-settings="user">
+        <span class="settings-icon">👥</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="settingsUsers">用户管理</div>
+          <div class="settings-desc" id="settingsUserDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" data-open-settings="room">
+        <span class="settings-icon">🏠</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="manageRoomTitle">管理房间</div>
+          <div class="settings-desc" id="settingsRoomDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" data-open-settings="notif">
+        <span class="settings-icon">🔔</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="notifTitle">通知设置</div>
+          <div class="settings-desc" id="settingsNotifDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" data-open-settings="lang">
+        <span class="settings-icon">🌐</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="langModalTitle">语言</div>
+          <div class="settings-desc" id="settingsLangDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-item" data-open-settings="theme">
+        <span class="settings-icon">🎨</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="fabTheme">自定义颜色</div>
+          <div class="settings-desc">主色调 · 底色</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" data-open-settings="navpos">
+        <span class="settings-icon">📍</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="navPosTitle">导航栏位置</div>
+          <div class="settings-desc" id="settingsNavPosDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-item" data-open-settings="printer">
+        <span class="settings-icon">🖨</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="printerTitle">打印机设置</div>
+          <div class="settings-desc" id="settingsPrinterDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" data-open-settings="template">
+        <span class="settings-icon">🧾</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="fabPrintTpl">收据模板</div>
+          <div class="settings-desc" id="settingsTplDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-item" data-open-settings="data">
+        <span class="settings-icon">💾</span>
+        <div class="settings-info">
+          <div class="settings-title" data-i18n="settingsData">数据管理</div>
+          <div class="settings-desc" id="settingsDataDesc">—</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+  </section>
+</main>
 
 <div id="toast" class="toast"></div>
 
@@ -495,22 +561,14 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
 
 <script>
 /* =========================================================
-   ★ 第 5 步：回调协议适配脚本
-   把前端 jsBridge.xprinter.(init|connectBtPort|checkLinkedState|writeSendData)
-   的调用签名（带回调函数）适配到 Kotlin XPrinterBridge 的调用方式
-   （无返回、结果通过 window.__xprinterCallback(method, success, message) 回调）
+   ★ 第 5 步：回调协议适配脚本（保持不变）
 ========================================================= */
 (function() {
-    // 如果原生桥接对象不存在（例如在浏览器里打开），直接退出
     if (typeof jsBridge === 'undefined' || !jsBridge) return;
-
-    // 找到 nativeBridge（PakePlus 注入的 XPrinterBridge 实例）
     var nativeBridge = jsBridge;
     if (typeof jsBridge.getXprinter === 'function') {
         try { nativeBridge = jsBridge.getXprinter() || jsBridge; } catch(e) {}
     }
-
-    // 回调分发器
     var pending = {};
     window.__xprinterCallback = function(method, success, message) {
         var cb = pending[method];
@@ -519,7 +577,6 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
             try { cb(success, message || ''); } catch(e) { console.error(e); }
         }
     };
-
     var compat = {
         init: function(cb) {
             if (cb) pending['init'] = cb;
@@ -540,28 +597,17 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
             try { nativeBridge.writeSendData(hex); } catch(e) { if (cb) cb(false, e.message || ''); }
         }
     };
-
-    // 把 compat 挂到 jsBridge.xprinter
     var attached = false;
-    try {
-        jsBridge.xprinter = compat;
-        attached = (jsBridge.xprinter === compat);
-    } catch(e) { attached = false; }
-
+    try { jsBridge.xprinter = compat; attached = (jsBridge.xprinter === compat); } catch(e) { attached = false; }
     if (!attached) {
         try {
-            Object.defineProperty(jsBridge, 'xprinter', {
-                value: compat, configurable: true, writable: true
-            });
+            Object.defineProperty(jsBridge, 'xprinter', { value: compat, configurable: true, writable: true });
             attached = (jsBridge.xprinter === compat);
         } catch(e) { attached = false; }
     }
-
     if (!attached) {
-        // 最后手段：用包装对象替换整个 jsBridge
         var wrapper = {
             xprinter: compat,
-            // 保留可能的原方法（如下载相关）
             downloadBase64File: jsBridge.downloadBase64File,
             openUrl: jsBridge.openUrl,
             isAndroid: jsBridge.isAndroid,
@@ -577,7 +623,7 @@ textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)
 const I18N = {
   zh: {
     appTitle: '房租收租管理',
-    tabPreview: '👁 预览', tabExpense: '📤 支出', tabSummary: '📊 总计',
+    tabPreview: '👁 预览', tabExpense: '📤 支出', tabSummary: '📊 总计', tabSettings: '⚙️ 设置',
     room: '房间号', date: '日期',
     paydayNoneMsg: '🗓 未设置入住日期（可在房间编辑中添加）',
     paidLine: '✅ 本月已收租 · {0}',
@@ -591,7 +637,7 @@ const I18N = {
     btnCopyLast: '沿用上月数据', btnHistory: '历史账单',
     btnCheckout: '🚪 办理退房', btnCheckin: '🏠 办理入住', btnReCheckin: '🏠 重新入住',
     tagCheckedOut: '已退房',
-    confirmCheckout: '确认办理退房？\n\n退房后本月将只收水电，房租、卫生费、其它将清零并自动标记为已收租。\n\n退房日期：{0}',
+    confirmCheckout: '确认办理退房？\n\n退房后本月将只收水电，房租、其它将清零并自动标记为已收租。\n\n退房日期：{0}',
     confirmCheckin: '确认办理入住？\n\n入住日期将设置为今天（{0}），房租等费用将恢复为默认值。',
     toastCheckedOut: '✓ 已办理退房',
     toastCheckedIn: '✓ 已办理入住',
@@ -600,7 +646,9 @@ const I18N = {
     elecPrice: '电单价（元/度）', elecUnit: '度',
     elecWarn: '⚠️ 本月度数小于上月度数，请检查是否填反',
     rent: '🏠 房租费', rentThisMonth: '本月房租',
-    clean: '🧹 卫生费', cleanThisMonth: '本月卫生费',
+    rentPerMonth: '每月房租', rentMonths: '交几个月',
+    rentExpire: '到期', rentPaidMonths: '已交 {0} 个月',
+    expireRange: '{0} 至 {1} 到期',
     other: '📝 其它', otherNote: '备注（会自动保留到下个月，不修改就一直保留）',
     otherNotePh: '如：网费、维修费、押金…', otherAmount: '金额',
     lastPaidDate: '🗓 上月收租日期', lastPaidDateHint: '上个月实际收租日期',
@@ -629,14 +677,13 @@ const I18N = {
     confirmDeleteRoomWithRecords: '确定删除房间「{0}」吗？\n该房间共 {1} 个月的收租记录，删除后不可恢复。',
     toastRoomDeleted: '✓ 已删除房间',
     roomNameLabel: '房间号', checkinDateLabel: '入住日期（用于每月收租日提醒）',
-    defRent: '默认房租', defClean: '默认卫生费', defWater: '默认水单价',
+    defRent: '默认房租', defWater: '默认水单价',
     defElec: '默认电单价', defInitElec: '初始电表度数', defPeople: '默认用水人数',
     noRooms: '还没有房间',
     settingsData: '💾 数据管理', exportJson: '导出备份(JSON)', exportCsv: '导出明细(CSV)',
     importJson: '导入备份', clearData: '清空数据',
     dataHint: '数据保存在本浏览器（localStorage），换设备或清理浏览器缓存会丢失，建议定期导出备份。CSV 文件可用 Excel 打开。',
     langModalTitle: '选择语言 / เลือกภาษา',
-    fabAddRoom: '新增房间', fabManageRoom: '管理房间', fabUser: '用户管理', fabData: '数据管理',
     fabTheme: '自定义颜色', fabPrinter: '打印机设置',
     themeModalTitle: '自定义颜色',
     themePrimary: '主色调', themeBg: '应用底色',
@@ -667,6 +714,7 @@ const I18N = {
     totalLabel: '合计',
     toastLangChanged: '✓ 语言已切换',
     pvReceivable: '本月应收', pvReceived: '已收', pvPending: '待收',
+    pvExpense: '本月支出', pvRemaining: '剩余金额',
     pvMarkAll: '✓ 一键全部标记已收',
     pvNoRooms: '还没有房间',
     pvOverdue: '逾期 {0} 天', pvToday: '📢 今天收租', pvUpcoming: '距收租 {0} 天',
@@ -709,7 +757,6 @@ const I18N = {
     notifTestBody: '通知功能正常，临近收租时会在这里提醒你',
     notifHint: '开启后，只要应用在后台，临近收租日时也会在系统通知栏提醒你。',
     expModalDeleteBtn: '删除',
-    /* 打印相关 */
     printBtn: '打印', printOk: '✓ 已发送打印指令',
     printFail: '打印失败，请检查连接',
     printNotConnected: '请先设置打印方式或蓝牙地址',
@@ -747,12 +794,20 @@ const I18N = {
     tplResetDone: '✓ 已恢复默认模板', tplPreviewFirst: '请先选择房间打开打印预览',
     rcptTitleDefault: '房屋租赁收据', rcptSubtitleDefault: 'RENT RECEIPT', rcptFooterDefault: '谢谢惠顾',
     rcptRoom: '房间', rcptMonth: '月份', rcptDate: '日期', rcptTotal: '合计',
-    rcptRent: '房租', rcptClean: '卫生费', rcptOther: '其它', rcptNote: '备注',
-    rcptElecMeter: '电表', rcptDegree: '度'
+    rcptRent: '房租', rcptOther: '其它', rcptNote: '备注',
+    rcptElecMeter: '电表', rcptDegree: '度',
+    /* 新增：导航栏位置 */
+    navPosTitle: '导航栏位置',
+    navPosDefault: '默认（宽屏顶部 / 手机底部）',
+    navPosTop: '始终顶部',
+    navPosBottom: '始终底部',
+    navPosSaved: '✓ 已更新导航栏位置',
+    printerMethodBluetoothShort: '蓝牙',
+    printerMethodSystemShort: '有线'
   },
   th: {
     appTitle: 'ระบบจัดการค่าเช่า',
-    tabPreview: '👁 ภาพรวม', tabExpense: '📤 รายจ่าย', tabSummary: '📊 สรุป',
+    tabPreview: '👁 ภาพรวม', tabExpense: '📤 รายจ่าย', tabSummary: '📊 สรุป', tabSettings: '⚙️ ตั้งค่า',
     room: 'ห้องพัก', date: 'วันที่',
     paydayNoneMsg: '🗓 ยังไม่ได้ตั้งวันที่เข้าอยู่ (ตั้งได้ในการแก้ไขห้อง)',
     paidLine: '✅ เก็บค่าเช่าเดือนนี้แล้ว · {0}',
@@ -766,7 +821,7 @@ const I18N = {
     btnCopyLast: 'ใช้ข้อมูลเดือนก่อน', btnHistory: 'ประวัติบิล',
     btnCheckout: '🚪 ย้ายออก', btnCheckin: '🏠 ย้ายเข้า', btnReCheckin: '🏠 ย้ายเข้าใหม่',
     tagCheckedOut: 'ย้ายออกแล้ว',
-    confirmCheckout: 'ยืนยันการย้ายออก?\n\nหลังจากย้ายออก เดือนนี้จะเก็บเฉพาะค่าน้ำค่าไฟ ค่าเช่า/ค่าทำความสะอาด/อื่นๆ จะเป็น 0 และทำเครื่องหมายเก็บแล้วอัตโนมัติ\n\nวันที่ย้ายออก: {0}',
+    confirmCheckout: 'ยืนยันการย้ายออก?\n\nหลังจากย้ายออก เดือนนี้จะเก็บเฉพาะค่าน้ำค่าไฟ ค่าเช่า/อื่นๆ จะเป็น 0 และทำเครื่องหมายเก็บแล้วอัตโนมัติ\n\nวันที่ย้ายออก: {0}',
     confirmCheckin: 'ยืนยันการย้ายเข้า?\n\nวันที่เข้าอยู่จะถูกตั้งเป็นวันนี้ ({0}) และค่าเช่าจะกลับเป็นค่าเริ่มต้น',
     toastCheckedOut: '✓ ย้ายออกแล้ว',
     toastCheckedIn: '✓ ย้ายเข้าแล้ว',
@@ -775,7 +830,9 @@ const I18N = {
     elecDiff: 'ใช้ไปเดือนนี้', elecPrice: 'ราคาต่อหน่วยไฟ (บาท/หน่วย)', elecUnit: 'หน่วย',
     elecWarn: '⚠️ เลขมิเตอร์เดือนนี้น้อยกว่าเดือนก่อน กรุณาตรวจสอบว่ากรอกสลับหรือไม่',
     rent: '🏠 ค่าเช่า', rentThisMonth: 'ค่าเช่าเดือนนี้',
-    clean: '🧹 ค่าทำความสะอาด', cleanThisMonth: 'ค่าทำความสะอาดเดือนนี้',
+    rentPerMonth: 'ค่าเช่าต่อเดือน', rentMonths: 'จำนวนเดือน',
+    rentExpire: 'หมดอายุ', rentPaidMonths: 'จ่าย {0} เดือน',
+    expireRange: '{0} ถึง {1} หมดอายุ',
     other: '📝 อื่นๆ', otherNote: 'หมายเหตุ (จะถูกเก็บไว้เดือนถัดไปโดยอัตโนมัติ ถ้าไม่แก้จะคงอยู่)',
     otherNotePh: 'เช่น ค่าอินเทอร์เน็ต, ค่าซ่อม, เงินประกัน…', otherAmount: 'จำนวนเงิน',
     lastPaidDate: '🗓 วันที่เก็บค่าเช่าเดือนก่อน', lastPaidDateHint: 'วันที่เก็บค่าเช่าจริงเดือนก่อน',
@@ -804,14 +861,13 @@ const I18N = {
     confirmDeleteRoomWithRecords: 'ยืนยันการลบห้อง "{0}"?\nห้องนี้มีบันทึก {1} เดือน การลบไม่สามารถกู้คืนได้',
     toastRoomDeleted: '✓ ลบห้องแล้ว',
     roomNameLabel: 'ห้องพัก', checkinDateLabel: 'วันที่เข้าอยู่ (ใช้แจ้งเตือนวันเก็บค่าเช่า)',
-    defRent: 'ค่าเช่าเริ่มต้น', defClean: 'ค่าทำความสะอาดเริ่มต้น', defWater: 'ราคาน้ำเริ่มต้น',
+    defRent: 'ค่าเช่าเริ่มต้น', defWater: 'ราคาน้ำเริ่มต้น',
     defElec: 'ราคาไฟเริ่มต้น', defInitElec: 'เลขมิเตอร์ไฟเริ่มต้น', defPeople: 'จำนวนผู้ใช้น้ำเริ่มต้น',
     noRooms: 'ยังไม่มีห้อง',
     settingsData: '💾 จัดการข้อมูล', exportJson: 'ส่งออกข้อมูลสำรอง (JSON)', exportCsv: 'ส่งออกรายละเอียด (CSV)',
     importJson: 'นำเข้าข้อมูลสำรอง', clearData: 'ล้างข้อมูล',
     dataHint: 'ข้อมูลถูกเก็บในเบราว์เซอร์นี้ (localStorage) การเปลี่ยนเครื่องหรือล้างแคชจะทำให้ข้อมูลหาย แนะนำให้ส่งออกข้อมูลสำรองเป็นประจำ',
     langModalTitle: 'เลือกภาษา / 选择语言',
-    fabAddRoom: 'เพิ่มห้อง', fabManageRoom: 'จัดการห้อง', fabUser: 'จัดการผู้ใช้', fabData: 'จัดการข้อมูล',
     fabTheme: 'สีกำหนดเอง', fabPrinter: 'ตั้งค่าเครื่องพิมพ์',
     themeModalTitle: 'สีกำหนดเอง',
     themePrimary: 'สีหลัก', themeBg: 'สีพื้นหลัง',
@@ -842,6 +898,7 @@ const I18N = {
     totalLabel: 'รวม',
     toastLangChanged: '✓ เปลี่ยนภาษาแล้ว',
     pvReceivable: 'ยอดที่ควรเก็บเดือนนี้', pvReceived: 'เก็บแล้ว', pvPending: 'รอเก็บ',
+    pvExpense: 'รายจ่ายเดือนนี้', pvRemaining: 'คงเหลือ',
     pvMarkAll: '✓ ทำเครื่องหมายเก็บทั้งหมด',
     pvNoRooms: 'ยังไม่มีห้อง',
     pvOverdue: 'เกินกำหนด {0} วัน', pvToday: '📢 วันนี้เก็บ', pvUpcoming: 'อีก {0} วัน',
@@ -921,8 +978,15 @@ const I18N = {
     tplResetDone: '✓ คืนค่าแม่แบบเริ่มต้นแล้ว', tplPreviewFirst: 'กรุณาเลือกห้องเพื่อดูตัวอย่างก่อน',
     rcptTitleDefault: 'ใบเสร็จค่าเช่า', rcptSubtitleDefault: 'RENT RECEIPT', rcptFooterDefault: 'ขอบคุณ',
     rcptRoom: 'ห้อง', rcptMonth: 'เดือน', rcptDate: 'วันที่', rcptTotal: 'รวม',
-    rcptRent: 'ค่าเช่า', rcptClean: 'ค่าทำความสะอาด', rcptOther: 'อื่นๆ', rcptNote: 'หมายเหตุ',
-    rcptElecMeter: 'มิเตอร์ไฟ', rcptDegree: 'หน่วย'
+    rcptRent: 'ค่าเช่า', rcptOther: 'อื่นๆ', rcptNote: 'หมายเหตุ',
+    rcptElecMeter: 'มิเตอร์ไฟ', rcptDegree: 'หน่วย',
+    navPosTitle: 'ตำแหน่งแถบนำทาง',
+    navPosDefault: 'ค่าเริ่มต้น (จอกว้างบน / มือถือล่าง)',
+    navPosTop: 'บนเสมอ',
+    navPosBottom: 'ล่างเสมอ',
+    navPosSaved: '✓ อัปเดตตำแหน่งแถบนำทางแล้ว',
+    printerMethodBluetoothShort: 'บลูทูธ',
+    printerMethodSystemShort: 'พิมพ์ผ่านระบบ'
   }
 };
 
@@ -949,7 +1013,8 @@ const BG_PRESETS = [
 const DEFAULT_THEME = { primary: '#2563eb', dark: '#1d4ed8', bg: '#f1f5f9' };
 const UPCOMING_POPUP_KEY = 'rent_last_upcoming_popup';
 const BT_MAC_KEY = 'rent_bt_mac';
-const PRINT_METHOD_KEY = 'rent_print_method';  // 'bluetooth' | 'system'
+const PRINT_METHOD_KEY = 'rent_print_method';
+const NAV_POS_KEY = 'rent_nav_pos';
 
 function darkenHex(hex, factor = 0.82){
   hex = String(hex || '').replace('#','');
@@ -986,6 +1051,20 @@ function updateTheme(partial){
 }
 
 /* =========================================================
+   导航栏位置
+========================================================= */
+function getNavPos(){ return localStorage.getItem(NAV_POS_KEY) || ''; }
+function applyNavPos(pos){
+  document.body.classList.remove('nav-top', 'nav-bottom');
+  if (pos === 'top') document.body.classList.add('nav-top');
+  if (pos === 'bottom') document.body.classList.add('nav-bottom');
+}
+function setNavPos(pos){
+  try { localStorage.setItem(NAV_POS_KEY, pos); } catch(e){}
+  applyNavPos(pos);
+}
+
+/* =========================================================
    语言与工具
 ========================================================= */
 let LANG = localStorage.getItem('rent_manager_lang') || 'zh';
@@ -1007,12 +1086,35 @@ const curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + pa
 const todayStr = () => { const d = new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
 const monthLabel = m => { const [y, mo] = m.split('-'); return LANG === 'th' ? (+mo) + '/' + y : y + '年' + (+mo) + '月'; };
 const yearLabel = y => LANG === 'zh' ? y + ' 年' : String(y);
+const fmtDateCN = d => d ? d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日' : '';
 
 const FIXED_CATS = ['电费','水费','卫生费','垃圾费'];
 const CATS = ['电费','水费','卫生费','垃圾费','其它'];
 const CAT_KEY = { '电费':'catElec', '水费':'catWater', '卫生费':'catClean', '垃圾费':'catGarbage', '其它':'catOther' };
 const catLabel = c => t(CAT_KEY[c] || 'catOther');
 const CAT_COLORS = { '电费':'#f59e0b', '水费':'#06b6d4', '卫生费':'#10b981', '垃圾费':'#f97316', '其它':'#94a3b8' };
+
+/* 到期日计算：起始日 = 本月收租日（入住日期对应"日"，本月无该日取月末）
+   到期日 = 起始日 + months 个月 − 1 天 */
+function addMonthsClamped(y, m, d, months){
+  const targetIdx = (m - 1) + months;
+  const targetYear = y + Math.floor(targetIdx / 12);
+  const targetMonth = ((targetIdx % 12) + 12) % 12;
+  const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+  return new Date(targetYear, targetMonth, Math.min(d, lastDay));
+}
+function rentExpireRange(room, month, months){
+  months = Math.max(1, parseInt(months) || 1);
+  const [y, m] = String(month).split('-').map(Number);
+  const day = parseInt(String(room.checkinDate || '').slice(8, 10), 10) || 1;
+  const lastDayThis = new Date(y, m, 0).getDate();
+  const startDay = Math.min(day, lastDayThis);
+  const start = new Date(y, m - 1, startDay);
+  const endBase = addMonthsClamped(y, m, startDay, months);
+  const end = new Date(endBase);
+  end.setDate(end.getDate() - 1);
+  return { start, end };
+}
 
 /* =========================================================
    数据层
@@ -1126,7 +1228,8 @@ function ensureRecord(room, month){
       elecCur: '',
       elecPrice: p ? (p.elecPrice ?? '') : (room.elecPrice ?? ''),
       rent: p ? (p.rent ?? '') : (room.rent ?? ''),
-      cleanFee: p ? (p.cleanFee ?? '') : (room.cleanFee ?? ''),
+      rentMonths: p ? (p.rentMonths ?? 1) : 1,
+      cleanFee: '',
       other: p ? (p.other ?? '') : '',
       otherText: p ? (p.otherText ?? '') : '',
       lastPaidDate: p ? (p.lastPaidDate ?? '') : '',
@@ -1136,7 +1239,16 @@ function ensureRecord(room, month){
     };
   }
   if(room.records[month].checkedOut === undefined) room.records[month].checkedOut = false;
+  if(room.records[month].rentMonths === undefined) room.records[month].rentMonths = 1;
   return room.records[month];
+}
+
+/* 月支出合计 */
+function monthExpenseTotal(month){
+  return db.expenses.reduce((s, e) => {
+    if (String(e.date).slice(0,7) === month) return s + num(e.amount);
+    return s;
+  }, 0);
 }
 
 function calcRec(rec){
@@ -1144,10 +1256,11 @@ function calcRec(rec){
   const hasCur = rec.elecCur !== '' && rec.elecCur != null;
   const diff = hasCur ? num(rec.elecCur) - num(rec.elecPrev) : 0;
   const elec = diff * num(rec.elecPrice);
-  const rent = num(rec.rent);
-  const clean = num(rec.cleanFee);
+  const rentMonths = Math.max(1, parseInt(rec.rentMonths) || 1);
+  const rent = num(rec.rent) * rentMonths;
+  const clean = num(rec.cleanFee); // 保留供历史收据显示，不参与合计
   const other = num(rec.other);
-  return { water, diff, hasCur, elec, rent, clean, other, total: water + elec + rent + clean + other };
+  return { water, diff, hasCur, elec, rent, rentMonths, clean, other, total: water + elec + rent + other };
 }
 
 function payInfo(room){
@@ -1218,7 +1331,6 @@ function pickStartupUser(userId){
   document.getElementById('modalClose').style.display = '';
   document.body.style.overflow = '';
   renderAll();
-  updateTopUserLabel();
   switchTab('preview');
   toast(t('toastUserSwitched', target.name));
 }
@@ -1242,7 +1354,6 @@ function switchUser(userId){
   ui.modalRoomId = null;
   saveDB(true);
   renderUserListInModal();
-  updateTopUserLabel();
   renderAll();
   toast(t('toastUserSwitched', target.name));
 }
@@ -1257,7 +1368,7 @@ function addUser(){
   db.users.push(nu);
   saveDB();
   renderUserListInModal();
-  updateTopUserLabel();
+  updateSettingsDescriptions();
   toast(t('toastUserAdded', n));
 }
 
@@ -1272,7 +1383,7 @@ function renameUser(userId){
   u.name = n;
   saveDB();
   renderUserListInModal();
-  updateTopUserLabel();
+  updateSettingsDescriptions();
   toast(t('toastUserRenamed'));
 }
 
@@ -1293,15 +1404,8 @@ function deleteUser(userId){
   }
   saveDB();
   renderUserListInModal();
-  updateTopUserLabel();
   renderAll();
   toast(t('toastUserDeleted'));
-}
-
-function updateTopUserLabel(){
-  const u = getCurrentUser();
-  const el = document.getElementById('topUserName');
-  if(el) el.textContent = u ? u.name : '—';
 }
 
 function renderUserListInModal(){
@@ -1384,6 +1488,31 @@ function openThemeModal(){
 }
 
 /* =========================================================
+   导航栏位置弹窗
+========================================================= */
+function openNavPosModal(){
+  const cur = getNavPos();
+  const html = `
+    <div class="user-switch-list">
+      <div class="user-switch-item ${cur === '' ? 'current' : ''}" data-pick-navpos="">
+        <span class="name">${t('navPosDefault')}</span>
+        ${cur === '' ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+      </div>
+      <div class="user-switch-item ${cur === 'top' ? 'current' : ''}" data-pick-navpos="top">
+        <span class="name">${t('navPosTop')}</span>
+        ${cur === 'top' ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+      </div>
+      <div class="user-switch-item ${cur === 'bottom' ? 'current' : ''}" data-pick-navpos="bottom">
+        <span class="name">${t('navPosBottom')}</span>
+        ${cur === 'bottom' ? `<span class="badge">${t('btnCurrent')}</span>` : ''}
+      </div>
+    </div>
+    <p class="hint">${LANG === 'zh' ? '默认：宽屏显示顶部，手机显示底部。可强制始终顶部或始终底部。' : 'ค่าเริ่มต้น: จอกว้างด้านบน / มือถือด้านล่าง สามารถบังคับให้อยู่บนหรือล่างเสมอได้'}</p>
+  `;
+  openModal(t('navPosTitle'), html);
+}
+
+/* =========================================================
    通知设置弹窗
 ========================================================= */
 function openNotificationModal(){
@@ -1418,6 +1547,7 @@ function requestNotificationPermission(){
       alert(t('notifDeniedToast'));
     }
     openNotificationModal();
+    updateSettingsDescriptions();
   }).catch(err => {
     console.warn('Notification permission error:', err);
     alert(t('notifUnsupportedToast'));
@@ -1431,14 +1561,6 @@ function sendSystemNotification(title, body, tag){
     const n = new Notification(title, { body, tag: tag || 'rent-notif', requireInteraction: false, silent: false });
     n.onclick = () => { window.focus(); n.close(); };
   } catch(e) { console.warn('Notification failed:', e); }
-}
-
-function updateNotifDot(){
-  const dot = document.getElementById('notifDot');
-  if (!dot) return;
-  const supported = 'Notification' in window;
-  const perm = supported ? Notification.permission : 'unsupported';
-  dot.style.display = (perm === 'default') ? 'block' : 'none';
 }
 
 /* =========================================================
@@ -1464,7 +1586,12 @@ function getUpcomingRent(){
     if (days > 3) return;
     const rec = r.records && r.records[ui.month];
     if (rec && rec.paid) return;
-    upcoming.push({ room: r, days, amount: rec ? calcRec(rec).total : 0 });
+    upcoming.push({
+      room: r,
+      days,
+      amount: rec ? calcRec(rec).total : 0,
+      note: rec ? (rec.otherText || '') : ''
+    });
   });
   upcoming.sort((a, b) => a.days - b.days);
   return upcoming;
@@ -1476,7 +1603,10 @@ function showUpcomingRentModal(upcoming){
     <div style="display:flex;flex-direction:column;gap:8px">
       ${upcoming.map(u => `
         <div class="upcoming-rent-item">
-          <span class="upcoming-rent-name">${esc(u.room.name)}</span>
+          <div style="flex:1;min-width:0">
+            <span class="upcoming-rent-name">${esc(u.room.name)}</span>
+            ${u.note ? `<div class="upcoming-rent-note">${esc(u.note)}</div>` : ''}
+          </div>
           <span class="upcoming-rent-days ${u.days === 0 ? 'today' : ''}">${formatUpcomingDays(u.days)}</span>
           <span class="upcoming-rent-amount">${money(u.amount)}</span>
         </div>
@@ -1503,10 +1633,10 @@ function checkUpcomingRent(){
     let title, body;
     if (upcoming.length === 1) {
       title = '🔔 ' + upcoming[0].room.name + ' ' + formatUpcomingDays(upcoming[0].days);
-      body = money(upcoming[0].amount);
+      body = money(upcoming[0].amount) + (upcoming[0].note ? '\n' + upcoming[0].note : '');
     } else {
       title = '🔔 ' + upcoming.length + ' 间房临近收租';
-      body = upcoming.map(u => `${u.room.name} ${formatUpcomingDays(u.days)}`).join('\n');
+      body = upcoming.map(u => `${u.room.name} ${formatUpcomingDays(u.days)}${u.note ? ' (' + u.note + ')' : ''}`).join('\n');
     }
     sendSystemNotification(title, body, 'rent-upcoming-' + todayKey);
   }
@@ -1589,6 +1719,7 @@ function saveExpenseFromModal(){
   renderExpMonthOptions();
   renderExpList();
   if (ui.tab === 'summary') renderSummary();
+  if (ui.tab === 'preview') renderPreview();
 }
 
 function deleteExpenseFromModal(){
@@ -1605,6 +1736,7 @@ function deleteExpenseFromModal(){
   renderExpMonthOptions();
   renderExpList();
   if (ui.tab === 'summary') renderSummary();
+  if (ui.tab === 'preview') renderPreview();
 }
 
 /* =========================================================
@@ -1673,7 +1805,7 @@ function openRoomEditModal(roomId){
   const room = isNew ? null : db.rooms.find(r => r.id === roomId);
   if(!isNew && !room) return;
   ui.editingRoomModalId = roomId || null;
-  const r = room || { name: '', checkinDate: '', rent: '', cleanFee: '', waterPrice: '', elecPrice: '', initElec: '', defaultPeople: '' };
+  const r = room || { name: '', checkinDate: '', rent: '', waterPrice: '', elecPrice: '', initElec: '', defaultPeople: '' };
   const html = `
     <div class="room-edit-form">
       <label class="fld"><span>${t('roomNameLabel')} *</span>
@@ -1685,8 +1817,6 @@ function openRoomEditModal(roomId){
       <div class="grid2">
         <label class="fld"><span>${t('defRent')}</span>
           <input type="number" step="any" id="modalRent" value="${esc(r.rent)}" placeholder="0"></label>
-        <label class="fld"><span>${t('defClean')}</span>
-          <input type="number" step="any" id="modalCleanFee" value="${esc(r.cleanFee)}" placeholder="0"></label>
         <label class="fld"><span>${t('defWater')}</span>
           <input type="number" step="any" id="modalWaterPrice" value="${esc(r.waterPrice)}" placeholder="0"></label>
         <label class="fld"><span>${t('defElec')}</span>
@@ -1723,7 +1853,6 @@ function saveRoomFromModal(){
   const fields = {
     checkinDate: document.getElementById('modalCheckinDate').value,
     rent: document.getElementById('modalRent').value,
-    cleanFee: document.getElementById('modalCleanFee').value,
     waterPrice: document.getElementById('modalWaterPrice').value,
     elecPrice: document.getElementById('modalElecPrice').value,
     initElec: document.getElementById('modalInitElec').value,
@@ -1751,6 +1880,7 @@ function saveRoomFromModal(){
   renderPreview();
   renderSummary();
   renderTodayDue();
+  updateSettingsDescriptions();
 }
 
 function deleteRoomFromModal(){
@@ -1764,6 +1894,7 @@ function deleteRoomFromModal(){
   closeModal();
   renderPreview();
   renderSummary();
+  updateSettingsDescriptions();
   toast(t('toastRoomDeleted'));
 }
 
@@ -1783,8 +1914,7 @@ function applyI18n(){
   document.title = t('appTitle');
   document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
   fillCatFilter();
-  updateTopUserLabel();
-  updateNotifDot();
+  updateSettingsDescriptions();
 }
 
 function setLang(l){
@@ -1851,14 +1981,19 @@ function renderRentModalContent(){
   }
 
   document.getElementById('modalBody').innerHTML = `
+    <!-- 顶部 sticky 条：房间号 + 日期 + 本房间本月合计 -->
     <div class="rent-modal-info">
       <div class="info-item">
         <span class="info-label">${t('room')}</span>
         <span class="info-value">${esc(room.name)}</span>
       </div>
-      <div class="info-item right">
+      <div class="info-item">
         <span class="info-label">${t('date')}</span>
         <span class="info-value">${todayStr()}</span>
+      </div>
+      <div class="info-item right">
+        <span class="info-label">${t('roomTotal')}</span>
+        <span class="total-amt" data-out="total">${money(0)}</span>
       </div>
     </div>
     ${payInfoHtml}
@@ -1900,13 +2035,14 @@ function renderRentModalContent(){
     </div>
     <div class="card ${lockClass}">
       <div class="card-head"><span class="title">${t('rent')} ${lockTag}</span><span class="amt" data-out="rent">${money(0)}</span></div>
-      <label class="fld"><span>${t('rentThisMonth')}</span>
-        <input type="number" step="any" inputmode="decimal" data-f="rent" value="${esc(rec.rent)}" placeholder="0" ${lockDisabled}></label>
-    </div>
-    <div class="card ${lockClass}">
-      <div class="card-head"><span class="title">${t('clean')} ${lockTag}</span><span class="amt" data-out="clean">${money(0)}</span></div>
-      <label class="fld"><span>${t('cleanThisMonth')}</span>
-        <input type="number" step="any" inputmode="decimal" data-f="cleanFee" value="${esc(rec.cleanFee)}" placeholder="0" ${lockDisabled}></label>
+      <div class="formula">
+        <label class="fld"><span>${t('rentPerMonth')}</span>
+          <input type="number" step="any" inputmode="decimal" data-f="rent" value="${esc(rec.rent)}" placeholder="0" ${lockDisabled}></label>
+        <span class="op">×</span>
+        <label class="fld"><span>${t('rentMonths')}</span>
+          <input type="number" step="1" min="1" inputmode="numeric" data-f="rentMonths" value="${esc(rec.rentMonths ?? 1)}" placeholder="1" ${lockDisabled}></label>
+      </div>
+      <div class="rent-expire-box" data-out="rentExpire"></div>
     </div>
     <div class="card ${lockClass}">
       <div class="card-head"><span class="title">${t('other')} ${lockTag}</span><span class="amt" data-out="other">${money(0)}</span></div>
@@ -1919,9 +2055,6 @@ function renderRentModalContent(){
       <div class="card-head"><span class="title">${t('lastPaidDate')}</span></div>
       <label class="fld"><span>${t('lastPaidDateHint')}</span>
         <input type="date" data-f="lastPaidDate" value="${esc(rec.lastPaidDate)}"></label>
-    </div>
-    <div class="total-bar">
-      <span>${t('roomTotal')}</span><b data-out="total">${money(0)}</b>
     </div>
   `;
   updateModalCalcs();
@@ -1939,13 +2072,23 @@ function updateModalCalcs(){
   set('elec', money(c.elec));
   set('elecDiff', (c.hasCur ? c.diff : 0) + ' ' + t('elecUnit'));
   set('rent', money(c.rent));
-  set('clean', money(c.clean));
   set('other', money(c.other));
   set('total', money(c.total));
   const warn = document.getElementById('modalElecWarn');
   if(warn){
     const bad = c.hasCur && num(rec.elecCur) < num(rec.elecPrev);
     warn.style.display = bad ? 'block' : 'none';
+  }
+  // 到期区间
+  const expBox = document.querySelector('#modalBody [data-out="rentExpire"]');
+  if (expBox) {
+    if (room.checkinDate && num(rec.rent) > 0) {
+      const months = Math.max(1, parseInt(rec.rentMonths) || 1);
+      const range = rentExpireRange(room, ui.month, months);
+      expBox.innerHTML = `<span>${t('expireRange', fmtDateCN(range.start), fmtDateCN(range.end))}</span>`;
+    } else {
+      expBox.innerHTML = '';
+    }
   }
 }
 
@@ -1971,7 +2114,7 @@ function copyLastMonthModal(){
   if(!p){ toast(t('toastNoPrev')); return; }
   const rec = ensureRecord(room, ui.month);
   if(rec.checkedOut){ toast(t('tagCheckedOut')); return; }
-  ['waterPeople','waterPrice','elecPrice','rent','cleanFee','other','otherText'].forEach(k => { rec[k] = p[k] ?? ''; });
+  ['waterPeople','waterPrice','elecPrice','rent','rentMonths','other','otherText'].forEach(k => { rec[k] = p[k] ?? ''; });
   rec.elecPrev = p.elecCur ?? rec.elecPrev;
   rec.updated = Date.now();
   saveDB(); renderRentModalContent(); toast(t('toastCopied'));
@@ -1988,7 +2131,7 @@ function checkoutRoomModal(){
   room.checkoutMonth = ui.month;
   const rec = ensureRecord(room, ui.month);
   rec.checkedOut = true;
-  rec.rent = 0; rec.cleanFee = 0; rec.other = 0;
+  rec.rent = 0; rec.rentMonths = 1; rec.other = 0;
   rec.paid = true;
   if(!rec.lastPaidDate) rec.lastPaidDate = today;
   rec.updated = Date.now();
@@ -2009,7 +2152,7 @@ function checkinRoomModal(){
   const rec = ensureRecord(room, ui.month);
   rec.checkedOut = false;
   rec.rent = room.rent ?? '';
-  rec.cleanFee = room.cleanFee ?? '';
+  rec.rentMonths = 1;
   rec.other = '';
   rec.updated = Date.now();
   saveDB();
@@ -2054,14 +2197,14 @@ function setPrintMethod(method){
 }
 
 /* =========================================================
-   收据模板（可编辑的打印页面）
+   收据模板
 ========================================================= */
 const PRINT_TPL_KEY = 'rent_print_tpl_v1';
 const DEFAULT_PRINT_TPL = {
   paper: '58', font: 'mono', scale: 'normal',
   title: '', subtitle: '', footer: '', note: '',
   showRoom: true, showMonth: true, showDate: true,
-  showWater: true, showElec: true, showRent: true, showClean: true, showOther: true,
+  showWater: true, showElec: true, showRent: true, showClean: false, showOther: true,
   showElecDetail: false
 };
 
@@ -2083,7 +2226,6 @@ function rcptFmt(n){
   return (Math.round((num(n) + Number.EPSILON) * 100) / 100).toFixed(2);
 }
 
-/* 把一条记录整理成收据行，供预览、系统打印、蓝牙打印共用 */
 function receiptRows(room, rec, monthStr, tplIn){
   const tpl = tplIn || getPrintTpl();
   const c = calcRec(rec);
@@ -2103,12 +2245,11 @@ function receiptRows(room, rec, monthStr, tplIn){
     }
   }
   if (tpl.showRent) add(t('rcptRent'), rcptFmt(c.rent));
-  if (tpl.showClean) add(t('rcptClean'), rcptFmt(c.clean));
+  if (tpl.showClean && c.clean > 0) add(t('catClean'), rcptFmt(c.clean));
   if (tpl.showOther && (c.other > 0 || String(rec.otherText || '').trim())) add(t('rcptOther'), rcptFmt(c.other));
   return { tpl, c, rows };
 }
 
-/* 生成收据文档；preview=true 时宽度自适应预览框，其余按纸张宽度 */
 function buildReceiptDoc(room, rec, monthStr, opts){
   opts = opts || {};
   const preview = !!opts.preview;
@@ -2259,12 +2400,11 @@ function refreshPrintPreview(){
   writeToFrame(frame, buildReceiptDoc(room, rec, monthLabel(ui.month), { preview: true }));
 }
 
-/* 模板里的示例数据：优先用当前预览房间，否则用第一间房或示例数据 */
 function tplPreviewRoom(){
   const cur = ui.previewRoomId ? db.rooms.find(r => r.id === ui.previewRoomId) : null;
   if (cur) return cur;
   if (db.rooms.length) return db.rooms[0];
-  return { id: '_demo', name: 'A-101', rent: 1000, cleanFee: 20, waterPrice: 5, elecPrice: 1, initElec: 0, records: {} };
+  return { id: '_demo', name: 'A-101', rent: 1000, waterPrice: 5, elecPrice: 1, initElec: 0, records: {} };
 }
 
 function tplPreviewRec(room){
@@ -2273,7 +2413,7 @@ function tplPreviewRec(room){
   return {
     elecPrev: 1200, elecCur: 1300, elecPrice: room.elecPrice || 1,
     waterPeople: 2, waterPrice: room.waterPrice || 5,
-    rent: room.rent || 1000, cleanFee: room.cleanFee || 20,
+    rent: room.rent || 1000, rentMonths: 1,
     other: 0, otherText: '', paid: false
   };
 }
@@ -2330,7 +2470,7 @@ function openPrintTemplateModal(){
         ${tplChk('showWater', t('catWater'))}
         ${tplChk('showElec', t('catElec'))}
         ${tplChk('showRent', t('rcptRent'))}
-        ${tplChk('showClean', t('rcptClean'))}
+        ${tplChk('showClean', t('catClean'))}
         ${tplChk('showOther', t('rcptOther'))}
         ${tplChk('showDate', t('tplShowDate'))}
         ${tplChk('showElecDetail', t('tplShowDetail'))}
@@ -2375,30 +2515,17 @@ function setSegmentActive(selector, activeBtn){
   document.querySelectorAll(selector).forEach(b => b.classList.toggle('primary', b === activeBtn));
 }
 
-/**
- * 通过 iframe + window.print() 触发系统打印对话框。
- * 用户在系统对话框里选择已安装的 XPrinter 热敏打印机即可。
- */
 function printHtmlViaSystem(html){
   const iframe = document.createElement('iframe');
   iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:none;visibility:hidden;';
   document.body.appendChild(iframe);
   try {
     const idoc = iframe.contentDocument || iframe.contentWindow.document;
-    idoc.open();
-    idoc.write(html);
-    idoc.close();
+    idoc.open(); idoc.write(html); idoc.close();
     setTimeout(() => {
-      try {
-        iframe.contentWindow.focus();
-        iframe.contentWindow.print();
-      } catch(e) {
-        console.error('print error', e);
-        toast(t('printSystemFail'));
-      }
-      setTimeout(() => {
-        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-      }, 2000);
+      try { iframe.contentWindow.focus(); iframe.contentWindow.print(); }
+      catch(e) { console.error('print error', e); toast(t('printSystemFail')); }
+      setTimeout(() => { if (iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 2000);
     }, 300);
   } catch(e) {
     console.error('iframe error', e);
@@ -2425,30 +2552,18 @@ function printTestViaSystem(){
 let xprinterInited = false;
 let xprinterConnected = false;
 
-function getSavedBtMac(){
-  return localStorage.getItem(BT_MAC_KEY) || '';
-}
-
-function saveBtMac(mac){
-  localStorage.setItem(BT_MAC_KEY, mac.trim());
-}
+function getSavedBtMac(){ return localStorage.getItem(BT_MAC_KEY) || ''; }
+function saveBtMac(mac){ localStorage.setItem(BT_MAC_KEY, mac.trim()); }
 
 function initXprinter(callback){
-  if (typeof jsBridge === 'undefined' || !jsBridge.xprinter) {
-    console.warn('jsBridge.xprinter 不可用：请确认 App 已集成 XPrinterBridge');
-    callback(false);
-    return;
-  }
+  if (typeof jsBridge === 'undefined' || !jsBridge.xprinter) { callback(false); return; }
   if (xprinterInited) { callback(true); return; }
   try {
     jsBridge.xprinter.init(function(success){
       xprinterInited = !!success;
       callback(!!success);
     });
-  } catch(e) {
-    console.warn('initXprinter error:', e);
-    callback(false);
-  }
+  } catch(e) { console.warn('initXprinter error:', e); callback(false); }
 }
 
 function connectBtPrinter(callback){
@@ -2461,10 +2576,7 @@ function connectBtPrinter(callback){
         xprinterConnected = !!success;
         callback(!!success, res);
       });
-    } catch(e) {
-      console.warn('connectBtPrinter error:', e);
-      callback(false, 'CONN_FAIL');
-    }
+    } catch(e) { console.warn('connectBtPrinter error:', e); callback(false, 'CONN_FAIL'); }
   });
 }
 
@@ -2476,17 +2588,10 @@ function ensurePrinterReady(callback){
     if (!initOk) { callback(false, 'INIT_FAIL'); return; }
     try {
       jsBridge.xprinter.checkLinkedState(function(success, data){
-        if (success) {
-          xprinterConnected = true;
-          callback(true);
-        } else {
-          connectBtPrinter(callback);
-        }
+        if (success) { xprinterConnected = true; callback(true); }
+        else { connectBtPrinter(callback); }
       });
-    } catch(e) {
-      console.warn('checkLinkedState error:', e);
-      connectBtPrinter(callback);
-    }
+    } catch(e) { console.warn('checkLinkedState error:', e); connectBtPrinter(callback); }
   });
 }
 
@@ -2506,12 +2611,7 @@ function buildRentReceiptHex(room, rec, monthStr){
   const width = tpl.paper === '80' ? 48 : 32;
   const f2 = n => rcptFmt(n);
   const isAscii = s => /^[\x20-\x7E]*$/.test(s);
-
   const sep = '-'.repeat(width) + '\n';
-  const center = s => {
-    const pad = Math.max(0, Math.floor((width - s.length) / 2));
-    return ' '.repeat(pad) + s + '\n';
-  };
   const pair = (l, r) => {
     const space = Math.max(1, width - l.length - r.length);
     return l + ' '.repeat(space) + r + '\n';
@@ -2541,7 +2641,7 @@ function buildRentReceiptHex(room, rec, monthStr){
     }
   }
   if (tpl.showRent) lines.push(...strToBytes(pair('Rent', f2(c.rent))));
-  if (tpl.showClean) lines.push(...strToBytes(pair('Clean', f2(c.clean))));
+  if (tpl.showClean && c.clean > 0) lines.push(...strToBytes(pair('Clean', f2(c.clean))));
   if (tpl.showOther && c.other > 0) lines.push(...strToBytes(pair('Other', f2(c.other))));
   lines.push(...strToBytes(sep));
   lines.push(...escposBold(true));
@@ -2567,11 +2667,7 @@ function buildRentReceiptHex(room, rec, monthStr){
 function printViaBluetooth(roomId){
   const room = db.rooms.find(r => r.id === roomId);
   if (!room) return;
-  if (!getSavedBtMac()) {
-    toast(t('printNotConnected'));
-    openPrinterModal();
-    return;
-  }
+  if (!getSavedBtMac()) { toast(t('printNotConnected')); openPrinterModal(); return; }
   toast(t('printReconnecting'));
   ensurePrinterReady(function(ready, err){
     if (!ready) {
@@ -2583,36 +2679,25 @@ function printViaBluetooth(roomId){
     const hex = buildRentReceiptHex(room, rec, monthLabel(ui.month));
     try {
       jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success, res){
-        if (success) {
-          toast(t('printOk'));
-        } else {
+        if (success) { toast(t('printOk')); }
+        else {
           connectBtPrinter(function(reconnected){
             if (reconnected) {
               jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success2){
                 toast(success2 ? t('printOk') : t('printFail'));
               });
-            } else {
-              toast(t('printFail'));
-            }
+            } else { toast(t('printFail')); }
           });
         }
       });
-    } catch(e) {
-      console.warn('printViaBluetooth error:', e);
-      toast(t('printFail'));
-    }
+    } catch(e) { console.warn('printViaBluetooth error:', e); toast(t('printFail')); }
   });
 }
 
-/**
- * 统一打印入口：先打开打印预览，确认无误再打印
- */
-function printRentReceipt(roomId){
-  openPrintPreviewModal(roomId);
-}
+function printRentReceipt(roomId){ openPrintPreviewModal(roomId); }
 
 /* =========================================================
-   打印机设置弹窗（新增打印方式切换）
+   打印机设置弹窗
 ========================================================= */
 function openPrinterModal(){
   const curMac = getSavedBtMac();
@@ -2632,7 +2717,6 @@ function openPrinterModal(){
       </div>
       <p class="hint" style="margin-top:0;margin-bottom:12px">${t('printerMethodHint')}</p>
     </div>
-
     <div id="btSection" style="display:${curMethod === 'bluetooth' ? 'block' : 'none'}">
       <p class="hint" style="margin-top:0;margin-bottom:12px">${t('btMacHint')}</p>
       <label class="fld">
@@ -2640,15 +2724,12 @@ function openPrinterModal(){
         <input type="text" id="btMacInput" value="${esc(curMac)}" placeholder="${t('btMacPlaceholder')}">
       </label>
     </div>
-
     <div id="systemSection" style="display:${curMethod === 'system' ? 'block' : 'none'}">
       <p class="hint" style="margin-top:0">${t('systemPrintHint')}</p>
     </div>
-
     <div class="btn-row" style="margin-top:14px;gap:8px">
       <button class="btn" id="openTplFromPrinter" style="flex:1 1 100%">🧾 ${t('fabPrintTpl')}</button>
     </div>
-
     <div class="btn-row" style="margin-top:8px;justify-content:space-between;gap:8px">
       <button class="btn" id="btMacTest" style="flex:0 0 auto">🖨 ${t('printerTestBtn')}</button>
       <button class="btn" id="btMacCancel" style="flex:1">${t('cancelRoomBtn')}</button>
@@ -2673,16 +2754,13 @@ function savePrinterSettingsFromModal(){
     }
   }
   closeModal();
+  updateSettingsDescriptions();
   toast(t('btMacSaved'));
 }
 
 function printTestPage(){
   const method = getPrintMethod();
-  if (method === 'system') {
-    printTestViaSystem();
-    return;
-  }
-  // 蓝牙测试
+  if (method === 'system') { printTestViaSystem(); return; }
   const inp = document.getElementById('btMacInput');
   if (inp) {
     const mac = inp.value.trim();
@@ -2708,9 +2786,7 @@ function printTestPage(){
       jsBridge.xprinter.writeSendData({ datas: [hex] }, function(success){
         toast(success ? t('printOk') : t('printFail'));
       });
-    } catch(e) {
-      toast(t('printFail'));
-    }
+    } catch(e) { toast(t('printFail')); }
   });
 }
 
@@ -2788,9 +2864,16 @@ function renderPreview(){
     items.push({ room: r, calc: c, payStatus: status, rec, isEmptyRoom });
   });
 
+  const monthExp = monthExpenseTotal(ui.month);
+  const remaining = totalReceived - monthExp;
+
   document.getElementById('pvReceivable').textContent = money(totalReceivable);
   document.getElementById('pvReceived').textContent   = money(totalReceived);
   document.getElementById('pvPending').textContent    = money(totalReceivable - totalReceived);
+  document.getElementById('pvExpense').textContent    = money(monthExp);
+  const remEl = document.getElementById('pvRemaining');
+  remEl.textContent = money(remaining);
+  remEl.style.color = remaining < 0 ? 'var(--red)' : '';
   document.getElementById('previewRoomCount').textContent = items.length;
 
   items.sort((a, b) => {
@@ -2836,11 +2919,23 @@ function renderPreviewRoomCard(item){
   else if (amount > 0) amountHtml = `<div class="prc-amount">${money(amount)}</div>`;
   else amountHtml = `<div class="prc-amount empty">${t('pvEmptyAmount')}</div>`;
 
+  let expireHtml = '';
+  if (rec && num(rec.rent) > 0 && room.checkinDate) {
+    const months = Math.max(1, parseInt(rec.rentMonths) || 1);
+    const range = rentExpireRange(room, ui.month, months);
+    expireHtml = `<div class="prc-expire">${t('rentPaidMonths', months)} · ${fmtDateCN(range.start)} 至 ${fmtDateCN(range.end)} ${t('rentExpire')}</div>`;
+  }
+
+  const note = rec && rec.otherText ? String(rec.otherText).trim() : '';
+  const noteHtml = note ? `<div class="prc-note">${esc(note)}</div>` : '';
+
   return `
     <div class="preview-room-card ${badgeClass}" data-rent-room="${room.id}">
       <div class="prc-name">${esc(room.name)}</div>
       <div class="prc-badge ${badgeClass}">${badgeText}</div>
       ${amountHtml}
+      ${expireHtml}
+      ${noteHtml}
       <button class="prc-print-btn" data-print-room="${room.id}" title="${t('printBtn')}">🖨</button>
     </div>
   `;
@@ -3083,7 +3178,7 @@ function drawPieChart(data){
 ========================================================= */
 function syncRecordDefaults(room, key, oldVal, newVal){
   const map = {
-    rent: 'rent', cleanFee: 'cleanFee', waterPrice: 'waterPrice',
+    rent: 'rent', waterPrice: 'waterPrice',
     elecPrice: 'elecPrice', initElec: 'elecPrev', defaultPeople: 'waterPeople'
   };
   const recKey = map[key];
@@ -3113,7 +3208,7 @@ function exportJSON(){
   a.download = (LANG === 'zh' ? '房租数据备份_' : 'ข้อมูลสำรองค่าเช่า_') + todayStr() + '.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-  db.meta.lastExport = Date.now(); saveDB(true); updateFabExportDot();
+  db.meta.lastExport = Date.now(); saveDB(true);
   toast(t('toastExported'));
 }
 
@@ -3133,7 +3228,7 @@ function exportCSV(){
   const cu = getCurrentUser();
   const rows = [[t('room'), t('historyMonth'), t('waterPeople'), t('waterPrice'), t('water'),
     t('elecPrev'), t('elecCur'), t('elecPrice'), t('elec'),
-    t('rent'), t('clean'), t('otherNote'), t('otherAmount'),
+    t('rent'), t('rentMonths'), t('otherNote'), t('otherAmount'),
     t('lastPaidDateHint'), t('historyPaid'), t('tagCheckedOut'), t('totalLabel')]];
   db.rooms.forEach(r => {
     Object.keys(r.records || {}).sort().forEach(m => {
@@ -3141,7 +3236,7 @@ function exportCSV(){
       const c = calcRec(rec);
       rows.push([r.name, m, rec.waterPeople ?? '', rec.waterPrice ?? '', c.water.toFixed(2),
         rec.elecPrev ?? '', rec.elecCur ?? '', rec.elecPrice ?? '', c.elec.toFixed(2),
-        rec.rent ?? '', rec.cleanFee ?? '', rec.otherText ?? '', rec.other ?? '',
+        rec.rent ?? '', rec.rentMonths ?? 1, rec.otherText ?? '', rec.other ?? '',
         rec.lastPaidDate ?? '', rec.paid ? '✓' : '—', rec.checkedOut ? '✓' : '—', c.total.toFixed(2)]);
     });
   });
@@ -3156,8 +3251,61 @@ function exportCSV(){
     downloadCSV((LANG === 'zh' ? '支出明细_' : 'รายละเอียดรายจ่าย_') + prefix + '.csv', rows2);
   }, 300);
 
-  db.meta.lastExport = Date.now(); saveDB(true); updateFabExportDot();
+  db.meta.lastExport = Date.now(); saveDB(true);
   toast(t('toastCsvExported'));
+}
+
+/* =========================================================
+   设置页描述更新
+========================================================= */
+function updateSettingsDescriptions(){
+  const cu = getCurrentUser();
+  const userDesc = document.getElementById('settingsUserDesc');
+  if (userDesc) userDesc.textContent = cu ? cu.name : '—';
+
+  const roomDesc = document.getElementById('settingsRoomDesc');
+  if (roomDesc) roomDesc.textContent = db.rooms.length + (LANG === 'zh' ? ' 间房' : ' ห้อง');
+
+  const notifDesc = document.getElementById('settingsNotifDesc');
+  if (notifDesc) {
+    const supported = 'Notification' in window;
+    const perm = supported ? Notification.permission : 'unsupported';
+    notifDesc.textContent = perm === 'granted' ? t('notifGranted')
+      : perm === 'denied' ? t('notifDenied')
+      : perm === 'default' ? t('notifDefault')
+      : t('notifUnsupported');
+  }
+
+  const langDesc = document.getElementById('settingsLangDesc');
+  if (langDesc) langDesc.textContent = LANG === 'zh' ? '中文' : 'ไทย';
+
+  const navDesc = document.getElementById('settingsNavPosDesc');
+  if (navDesc) {
+    const pos = getNavPos();
+    navDesc.textContent = pos === 'top' ? t('navPosTop') : pos === 'bottom' ? t('navPosBottom') : t('navPosDefault');
+  }
+
+  const printerDesc = document.getElementById('settingsPrinterDesc');
+  if (printerDesc) {
+    const method = getPrintMethod();
+    printerDesc.textContent = method === 'bluetooth' ? t('printerMethodBluetooth') : t('printerMethodSystem');
+  }
+
+  const tplDesc = document.getElementById('settingsTplDesc');
+  if (tplDesc) {
+    const tpl = getPrintTpl();
+    tplDesc.textContent = tpl.paper + 'mm · ' + (tpl.font === 'mono' ? t('tplFontMono') : t('tplFontSans'));
+  }
+
+  const dataDesc = document.getElementById('settingsDataDesc');
+  if (dataDesc) {
+    const last = (db.meta && db.meta.lastExport) || 0;
+    if (!last) dataDesc.textContent = LANG === 'zh' ? '尚未导出备份' : 'ยังไม่ได้สำรองข้อมูล';
+    else {
+      const days = Math.floor((Date.now() - last) / 86400000);
+      dataDesc.textContent = LANG === 'zh' ? ('上次导出 ' + days + ' 天前') : ('สำรองล่าสุด ' + days + ' วันก่อน');
+    }
+  }
 }
 
 /* =========================================================
@@ -3168,25 +3316,15 @@ function renderExpensePage(){
   renderExpList();
 }
 
-function updateFabExportDot(){
-  const dot = document.getElementById('fabDot');
-  if(!dot) return;
-  const last = (db.meta && db.meta.lastExport) || 0;
-  const days = (Date.now() - last) / 86400000;
-  dot.style.display = days > 30 ? 'block' : 'none';
-}
-
 function switchTab(tab){
   ui.tab = tab;
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + tab));
 
-  if(tab === 'preview') {
-    renderPreview();
-    setTimeout(() => checkUpcomingRent(), 300);
-  }
-  if(tab === 'expense')  renderExpensePage();
-  if(tab === 'summary')  renderSummary();
+  if(tab === 'preview') { renderPreview(); setTimeout(() => checkUpcomingRent(), 300); }
+  if(tab === 'expense') renderExpensePage();
+  if(tab === 'summary') renderSummary();
+  if(tab === 'settings') updateSettingsDescriptions();
 }
 window.switchTab = switchTab;
 
@@ -3194,9 +3332,16 @@ function renderAll(){
   renderPreview();
   renderExpensePage();
   renderSummary();
-  updateTopUserLabel();
-  updateFabExportDot();
+  updateSettingsDescriptions();
   updateNotifDot();
+}
+
+function updateNotifDot(){
+  const dot = document.getElementById('notifDot');
+  if (!dot) return;
+  const supported = 'Notification' in window;
+  const perm = supported ? Notification.permission : 'unsupported';
+  dot.style.display = (perm === 'default') ? 'block' : 'none';
 }
 
 /* =========================================================
@@ -3207,35 +3352,19 @@ document.getElementById('tabs').addEventListener('click', e => {
   if(b) switchTab(b.dataset.tab);
 });
 
-document.getElementById('notifBtn').addEventListener('click', openNotificationModal);
-document.getElementById('langBtn').addEventListener('click', openLangModal);
-document.getElementById('topUserBtn').addEventListener('click', openUserSwitchModal);
-
-const fabContainer = document.getElementById('fabContainer');
-const fabMain = document.getElementById('fabMain');
-fabMain.addEventListener('click', e => {
-  e.stopPropagation();
-  fabContainer.classList.toggle('open');
-  fabMain.classList.toggle('open', fabContainer.classList.contains('open'));
-});
-document.addEventListener('click', e => {
-  if (!fabContainer.contains(e.target)) {
-    fabContainer.classList.remove('open');
-    fabMain.classList.remove('open');
-  }
-});
-fabContainer.addEventListener('click', e => {
-  const btn = e.target.closest('[data-fab-action]');
-  if (!btn) return;
-  const action = btn.dataset.fabAction;
-  fabContainer.classList.remove('open');
-  fabMain.classList.remove('open');
-  if (action === 'add-room') openRoomEditModal(null);
-  if (action === 'manage-room') openManageRoomModal();
+/* 设置页点击 */
+document.getElementById('page-settings').addEventListener('click', e => {
+  const item = e.target.closest('[data-open-settings]');
+  if (!item) return;
+  const action = item.dataset.openSettings;
   if (action === 'user') openUserManageModal();
+  if (action === 'room') openManageRoomModal();
+  if (action === 'notif') openNotificationModal();
+  if (action === 'lang') openLangModal();
   if (action === 'theme') openThemeModal();
+  if (action === 'navpos') openNavPosModal();
   if (action === 'printer') openPrinterModal();
-  if (action === 'print-template') openPrintTemplateModal();
+  if (action === 'template') openPrintTemplateModal();
   if (action === 'data') openDataManageModal();
 });
 
@@ -3298,7 +3427,15 @@ document.getElementById('modalBody').addEventListener('click', e => {
   const startupPick = e.target.closest('[data-startup-pick-user]');
   if (startupPick) { pickStartupUser(startupPick.dataset.startupPickUser); return; }
 
-  /* 打印预览：切换纸张 */
+  const navPosPick = e.target.closest('[data-pick-navpos]');
+  if (navPosPick) {
+    setNavPos(navPosPick.dataset.pickNavpos);
+    closeModal();
+    updateSettingsDescriptions();
+    toast(t('navPosSaved'));
+    return;
+  }
+
   const ppPaper = e.target.closest('[data-pp-paper]');
   if (ppPaper) {
     const tpl = getPrintTpl();
@@ -3311,7 +3448,6 @@ document.getElementById('modalBody').addEventListener('click', e => {
     return;
   }
 
-  /* 模板编辑：纸张 / 字体 / 字号 */
   const tplPaper = e.target.closest('[data-tpl-paper]');
   if (tplPaper && tplDraft) {
     tplDraft.paper = tplPaper.dataset.tplPaper === '80' ? '80' : '58';
@@ -3343,6 +3479,7 @@ document.getElementById('modalBody').addEventListener('click', e => {
     savePrintTpl(collectPrintTplFromForm());
     const keepRoom = ui.previewRoomId;
     toast(t('tplSaved'));
+    updateSettingsDescriptions();
     if (keepRoom) openPrintPreviewModal(keepRoom);
     else closeModal();
     return;
@@ -3360,7 +3497,6 @@ document.getElementById('modalBody').addEventListener('click', e => {
     return;
   }
 
-  // 打印方式切换
   const methodBtn = e.target.closest('[data-print-method]');
   if (methodBtn) {
     const method = methodBtn.dataset.printMethod;
@@ -3484,6 +3620,7 @@ document.getElementById('modalBody').addEventListener('click', e => {
     renderManageRoomListInModal();
     renderPreview();
     renderSummary();
+    updateSettingsDescriptions();
     toast(t('toastRoomDeleted'));
     return;
   }
@@ -3524,6 +3661,7 @@ document.getElementById('expList').addEventListener('click', e => {
     saveDB();
     renderExpMonthOptions(); renderExpList();
     if(ui.tab === 'summary') renderSummary();
+    if(ui.tab === 'preview') renderPreview();
     return;
   }
   const edit = e.target.closest('[data-edit-exp]');
@@ -3581,7 +3719,7 @@ document.getElementById('globalImportFile').addEventListener('change', e => {
             Object.keys(nr.records || {}).forEach(m => {
               if (!exist.records[m]) exist.records[m] = nr.records[m];
             });
-            ['rent','cleanFee','waterPrice','elecPrice','initElec','checkinDate','defaultPeople','checkoutDate','checkoutMonth'].forEach(k => {
+            ['rent','waterPrice','elecPrice','initElec','checkinDate','defaultPeople','checkoutDate','checkoutMonth'].forEach(k => {
               if ((exist[k] === '' || exist[k] == null) && nr[k] != null) exist[k] = nr[k];
             });
           });
@@ -3615,13 +3753,13 @@ document.getElementById('globalImportFile').addEventListener('change', e => {
 (function init(){
   const saved = getSavedTheme();
   applyTheme(saved.primary, saved.dark, saved.bg);
+  applyNavPos(getNavPos());
 
   applyI18n();
   renderAll();
   switchTab('preview');
   openStartupUserModal();
 
-  // 尝试初始化打印机 SDK（不强制连接）
   if (typeof jsBridge !== 'undefined' && jsBridge.xprinter) {
     initXprinter(function(ok){ console.log('XPrinter SDK ready:', ok); });
   }
