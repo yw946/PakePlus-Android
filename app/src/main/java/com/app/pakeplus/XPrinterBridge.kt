@@ -24,7 +24,7 @@ class XPrinterBridge(private val webView: WebView) {
 
     @JavascriptInterface
     fun init() {
-        Log.d("XPrinterBridge", "init() called, bound=$bound, binding=$binding")
+        Log.i("XPrinterBridge", "init() called, bound=$bound, binding=$binding")
         if (bound) {
             callback("init", true, "")
             return
@@ -37,7 +37,7 @@ class XPrinterBridge(private val webView: WebView) {
         val intent = Intent(webView.context, PosprinterService::class.java)
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
-                Log.d("XPrinterBridge", "onServiceConnected")
+                Log.i("XPrinterBridge", "onServiceConnected")
                 binding = false
                 posPrinter = service as? PosprinterService.MyBinder
                 bound = posPrinter != null
@@ -51,7 +51,7 @@ class XPrinterBridge(private val webView: WebView) {
             }
 
             override fun onServiceDisconnected(name: ComponentName?) {
-                Log.d("XPrinterBridge", "onServiceDisconnected")
+                Log.i("XPrinterBridge", "onServiceDisconnected")
                 binding = false
                 bound = false
                 posPrinter = null
@@ -59,7 +59,7 @@ class XPrinterBridge(private val webView: WebView) {
             }
         }
         val ok = webView.context.bindService(intent, conn, Context.BIND_AUTO_CREATE)
-        Log.d("XPrinterBridge", "bindService returned $ok")
+        Log.i("XPrinterBridge", "bindService returned $ok")
         if (!ok) {
             binding = false
             callback("init", false, "bindService returned false (service not declared or context invalid)")
@@ -68,7 +68,7 @@ class XPrinterBridge(private val webView: WebView) {
 
     @JavascriptInterface
     fun connectBtPort(address: String) {
-        Log.d("XPrinterBridge", "connectBtPort($address), binder=${posPrinter != null}")
+        Log.i("XPrinterBridge", "connectBtPort($address), binder=${posPrinter != null}")
         val binder = posPrinter
         if (binder == null) {
             // 服务尚未绑定完成，排队，等 init 回调后再执行
@@ -81,7 +81,7 @@ class XPrinterBridge(private val webView: WebView) {
             try {
                 binder.ConnectBtPort(address) { result ->
                     connected = result
-                    Log.d("XPrinterBridge", "ConnectBtPort callback: $result")
+                    Log.i("XPrinterBridge", "ConnectBtPort callback: $result")
                     callback(
                         "connectBtPort",
                         result,
@@ -98,6 +98,7 @@ class XPrinterBridge(private val webView: WebView) {
 
     @JavascriptInterface
     fun checkLinkedState() {
+        Log.i("XPrinterBridge", "checkLinkedState() called, binder=${posPrinter != null}")
         val binder = posPrinter
         if (binder == null) {
             callback("checkLinkedState", false, "service not bound")
@@ -107,6 +108,7 @@ class XPrinterBridge(private val webView: WebView) {
             try {
                 binder.CheckLinkedState { success ->
                     connected = success
+                    Log.i("XPrinterBridge", "CheckLinkedState callback: $success")
                     callback(
                         "checkLinkedState",
                         success,
@@ -121,6 +123,7 @@ class XPrinterBridge(private val webView: WebView) {
 
     @JavascriptInterface
     fun writeSendData(hexData: String) {
+        Log.i("XPrinterBridge", "writeSendData() called, hexLen=${hexData.length}, binder=${posPrinter != null}")
         val binder = posPrinter
         if (binder == null) {
             callback("writeSendData", false, "service not bound")
@@ -131,6 +134,7 @@ class XPrinterBridge(private val webView: WebView) {
         try {
             bytes = hexToBytes(hexData)
         } catch (e: Exception) {
+            Log.e("XPrinterBridge", "hex parse error: ${e.message}")
             callback("writeSendData", false, "hex parse error: ${e.message}")
             return
         }
@@ -143,7 +147,7 @@ class XPrinterBridge(private val webView: WebView) {
         Thread {
             try {
                 binder.SendData(bytes) { success ->
-                    Log.d("XPrinterBridge", "SendData callback: $success")
+                    Log.i("XPrinterBridge", "SendData callback: $success")
                     callback(
                         "writeSendData",
                         success,
